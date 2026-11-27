@@ -19,6 +19,10 @@ export type PpdbRegistrationPayload = {
   guardianAddress: string
   waveId?: string
   customFields?: Record<string, string | boolean>
+  notificationPreferences?: {
+    whatsapp: boolean
+    email: boolean
+  }
 }
 
 export type PpdbDocumentType = string
@@ -48,6 +52,20 @@ export type PpdbLookupResult = {
   interviewScheduledAt?: string | null
   interviewLocation?: string | null
   documents?: PpdbDocumentStatus[]
+  documentTypes?: Array<{
+    code: string
+    name: string
+    isRequired: boolean
+    description?: string | null
+  }>
+  notificationPreferences?: {
+    whatsapp: boolean
+    email: boolean
+  }
+  lastNotification?: {
+    sentAt?: string
+    channels?: string[]
+  } | null
   updatedAt?: string
 }
 

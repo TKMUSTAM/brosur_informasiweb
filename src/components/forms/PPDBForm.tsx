@@ -83,6 +83,8 @@ export default function PPDBForm() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [documents, setDocuments] = useState<DocumentMap>({})
+  const [notifWhatsapp, setNotifWhatsapp] = useState(true)
+  const [notifEmail, setNotifEmail] = useState(true)
 
   const set = (key: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }))
@@ -187,6 +189,10 @@ export default function PPDBForm() {
         email: form.email,
         guardianAddress: form.alamatOrtu,
         customFields: customValues,
+        notificationPreferences: {
+          whatsapp: notifWhatsapp,
+          email: Boolean(form.email.trim()) && notifEmail,
+        },
       })
       if (!result.id) {
         throw new Error('Data pendaftaran tersimpan, tetapi ID unggah berkas tidak tersedia. Silakan coba kirim kembali.')
@@ -517,6 +523,42 @@ export default function PPDBForm() {
             <div className="sm:col-span-2">
               <label htmlFor="catatan-medis" className={labelCls}>Alergi / Catatan Kesehatan Anak</label>
               <input id="catatan-medis" type="text" value={form.catatanMedis} onChange={set('catatanMedis')} placeholder="Contoh: alergi makanan, obat, atau kebutuhan pendampingan" className={inputCls('catatanMedis')} />
+            </div>
+
+            <div className="sm:col-span-2 rounded-2xl border border-primary/15 bg-softgreen/50 p-4 space-y-2.5">
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-wider text-primary">
+                  Notifikasi Hasil Penetapan PPDB (Opsional)
+                </p>
+                <p className="mt-0.5 text-xs text-ink-soft">
+                  Pilih kanal pemberitahuan saat hasil seleksi dan penetapan diterbitkan. Website tetap menjadi rujukan utama untuk surat penetapan resmi.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-3">
+                <label className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-primary/15 bg-white px-3.5 py-2 text-xs font-bold text-ink cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={notifWhatsapp}
+                    onChange={(e) => setNotifWhatsapp(e.target.checked)}
+                    className="h-4 w-4 accent-primary"
+                  />
+                  <span>Kirim info ke WhatsApp</span>
+                </label>
+                <label
+                  className={`inline-flex min-h-10 items-center gap-2 rounded-xl border border-primary/15 bg-white px-3.5 py-2 text-xs font-bold ${
+                    form.email.trim() ? 'text-ink cursor-pointer' : 'text-ink-mute opacity-60 cursor-not-allowed'
+                  }`}
+                >
+                  <input
+                    type="checkbox"
+                    disabled={!form.email.trim()}
+                    checked={Boolean(form.email.trim()) && notifEmail}
+                    onChange={(e) => setNotifEmail(e.target.checked)}
+                    className="h-4 w-4 accent-primary"
+                  />
+                  <span>Kirim info ke Email {form.email.trim() ? '' : '(isi email di atas dulu)'}</span>
+                </label>
+              </div>
             </div>
           </div>
 

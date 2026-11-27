@@ -52,6 +52,12 @@ type RegistrationInput = {
   guardianAddress?: unknown;
   waveId?: unknown;
   customFields?: unknown;
+  notificationPreferences?: unknown;
+};
+
+type NotificationPreferences = {
+  whatsapp: boolean;
+  email: boolean;
 };
 
 type NormalizedRegistration = {
@@ -77,6 +83,7 @@ type NormalizedRegistration = {
   guardianAddress: string | null;
   waveId: string | null;
   customFields: Record<string, string | boolean>;
+  notificationPreferences: NotificationPreferences;
 };
 
 const app = new Hono();
@@ -162,6 +169,15 @@ function normalizeRegistration(input: RegistrationInput): NormalizedRegistration
   if (whatsapp.replace(/\D/g, "").length < 9) throw new Error("Nomor WhatsApp tidak valid.");
   if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Alamat email tidak valid.");
 
+  const rawPref =
+    input.notificationPreferences && typeof input.notificationPreferences === "object"
+      ? (input.notificationPreferences as Record<string, unknown>)
+      : null;
+  const notificationPreferences: NotificationPreferences = {
+    whatsapp: rawPref && typeof rawPref.whatsapp === "boolean" ? rawPref.whatsapp : true,
+    email: Boolean(email) && (rawPref && typeof rawPref.email === "boolean" ? rawPref.email : Boolean(email)),
+  };
+
   return {
     name,
     nik,
@@ -185,6 +201,7 @@ function normalizeRegistration(input: RegistrationInput): NormalizedRegistration
     guardianAddress: cleanText(input.guardianAddress, 1000) || null,
     waveId,
     customFields: normalizeCustomFields(input.customFields),
+    notificationPreferences,
   };
 }
 
@@ -249,6 +266,11 @@ const applicationSelect = `
     COALESCE(a.data_tambahan->>'nitkm', '') AS nitkm,
     COALESCE(a.data_tambahan->>'className', '') AS "kelasTujuan",
     COALESCE(a.data_tambahan->'customFields', '{}'::jsonb) AS "customFields",
+    COALESCE(
+      a.data_tambahan->'notificationPreferences',
+      jsonb_build_object('whatsapp', true, 'email', COALESCE(g.email IS NOT NULL AND g.email <> '', false))
+    ) AS "notificationPreferences",
+    a.data_tambahan->'lastNotification' AS "lastNotification",
     gel.nama AS "gelombangNama",
     COALESCE(a.catatan_keputusan, 'Formulir pendaftaran daring diterima') AS keterangan,
     a.catatan_verifikasi AS "verificationNote",
@@ -664,9 +686,13 @@ app.post("/registrations", async (c) => {
       return c.json({ error: "Jenjang pendidikan belum tersedia pada master data." }, 409);
     }
 
-    const initialMetadata = Object.keys(registration.customFields).length > 0
-      ? JSON.stringify({ customFields: registration.customFields })
-      : "{}";
+    const initialMetadataObj: Record<string, unknown> = {
+      notificationPreferences: registration.notificationPreferences,
+    };
+    if (Object.keys(registration.customFields).length > 0) {
+      initialMetadataObj.customFields = registration.customFields;
+    }
+    const initialMetadata = JSON.stringify(initialMetadataObj);
 
     const number = applicationNumber(registration.program);
     const application = await client.query(
@@ -743,12 +769,56 @@ const cmsMediaMimeTypes = new Set([
   "application/pdf",
 ]);
 
-async function resolveDocumentTypeId(documentTypeCode: string): Promise<string | null> {
+function matchesMagicBytes(bytes: Uint8Array, mimeType: string): boolean {
+  if (bytes.length < 4) return false;
+  if (mimeType === "application/pdf") {
+    return bytes[0] === 0x25 && bytes[1] === 0x50 && bytes[2] === 0x44 && bytes[3] === 0x46;
+  }
+  if (mimeType === "image/jpeg") {
+    return bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
+  }
+  if (mimeType === "image/png") {
+    return (
+      bytes.length >= 8 &&
+      bytes[0] === 0x89 &&
+      bytes[1] === 0x50 &&
+      bytes[2] === 0x4e &&
+      bytes[3] === 0x47 &&
+      bytes[4] === 0x0d &&
+      bytes[5] === 0x0a &&
+      bytes[6] === 0x1a &&
+      bytes[7] === 0x0a
+    );
+  }
+  if (mimeType === "image/webp") {
+    return (
+      bytes.length >= 12 &&
+      bytes[0] === 0x52 &&
+      bytes[1] === 0x49 &&
+      bytes[2] === 0x46 &&
+      bytes[3] === 0x46 &&
+      bytes[8] === 0x57 &&
+      bytes[9] === 0x45 &&
+      bytes[10] === 0x42 &&
+      bytes[11] === 0x50
+    );
+  }
+  if (mimeType === "image/svg+xml") {
+    const head = new TextDecoder().decode(bytes.subarray(0, 256)).trim().toLowerCase();
+    return (head.startsWith("<svg") || head.startsWith("<?xml")) && !head.includes("<script");
+  }
+  return false;
+}
+
+const FINALIZED_PPDB_STATUSES = new Set(["ACCEPTED", "COMPLETED", "REJECTED"]);
+
+async function resolveDocumentTypeId(documentTypeCode: string): Promise<{ id: string; name: string } | null> {
   const res = await pool.query(
-    `SELECT id::text FROM jenis_dokumen_ppdb WHERE kode = $1 AND status = 'ACTIVE' AND status_aktif = TRUE LIMIT 1`,
+    `SELECT id::text, nama AS name FROM jenis_dokumen_ppdb WHERE kode = $1 AND status = 'ACTIVE' AND status_aktif = TRUE LIMIT 1`,
     [documentTypeCode],
   );
-  return (res.rows[0]?.id as string | undefined) ?? null;
+  if (!res.rows[0]?.id) return null;
+  return { id: String(res.rows[0].id), name: String(res.rows[0].name || documentTypeCode) };
 }
 
 async function storeApplicationDocument(params: {
@@ -757,7 +827,9 @@ async function storeApplicationDocument(params: {
   currentStatus: string;
   documentType: string;
   documentTypeId: string;
+  documentTypeName: string;
   file: File;
+  bytes: Uint8Array;
   isRevisionUpload: boolean;
 }) {
   const safeName = params.file.name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-120) || "document";
@@ -771,7 +843,7 @@ async function storeApplicationDocument(params: {
     await s3.send(new PutObjectCommand({
       Bucket: "ppdb-documents",
       Key: objectKey,
-      Body: new Uint8Array(await params.file.arrayBuffer()),
+      Body: params.bytes,
       ContentType: params.file.type,
       Metadata: { applicationId: params.applicationId, documentType: params.documentType },
     }));
@@ -803,22 +875,73 @@ async function storeApplicationDocument(params: {
         params.file.size,
       ],
     );
+    let applicationStatus = params.currentStatus;
     if (params.isRevisionUpload) {
-      await pool.query(
-        `UPDATE pendaftaran_ppdb
-         SET diperbarui_pada = NOW()
-         WHERE id = $1`,
+      const remainingRev = await pool.query(
+        `SELECT COUNT(*)::int AS cnt
+         FROM dokumen_pendaftaran_ppdb
+         WHERE pendaftaran_ppdb_id = $1
+           AND status_verifikasi IN ('NEEDS_REVISION', 'REJECTED')`,
         [params.applicationId],
       );
-      await pool.query(
-        `INSERT INTO riwayat_status_ppdb (pendaftaran_ppdb_id, status_sebelumnya, status, catatan)
-         VALUES ($1, $2, $2, $3)`,
-        [
-          params.applicationId,
-          params.currentStatus,
-          `Wali murid mengunggah ulang berkas ${params.documentType.replaceAll("_", " ")}.`,
-        ],
+      const pendingRevisionCount = Number(remainingRev.rows[0]?.cnt ?? 0);
+      const currentApp = await pool.query(
+        `SELECT dokumen_kurang FROM pendaftaran_ppdb WHERE id = $1`,
+        [params.applicationId],
       );
+      const prevMissing = Array.isArray(currentApp.rows[0]?.dokumen_kurang)
+        ? (currentApp.rows[0].dokumen_kurang as string[])
+        : [];
+      const docTypeLower = params.documentType.toLowerCase();
+      const docNameLower = params.documentTypeName.toLowerCase();
+      const nextMissing = prevMissing.filter((item) => {
+        const val = String(item).trim().toLowerCase();
+        return (
+          val !== docTypeLower &&
+          val !== docNameLower &&
+          !val.includes(docNameLower) &&
+          !docNameLower.includes(val)
+        );
+      });
+
+      if (params.currentStatus === "NEEDS_REVISION" && pendingRevisionCount === 0 && nextMissing.length === 0) {
+        applicationStatus = "SUBMITTED";
+        await pool.query(
+          `UPDATE pendaftaran_ppdb
+           SET status = 'SUBMITTED',
+               dokumen_kurang = '[]'::jsonb,
+               catatan_verifikasi = 'Wali murid telah mengunggah ulang berkas perbaikan. Menunggu verifikasi ulang admin.',
+               diperbarui_pada = NOW()
+           WHERE id = $1`,
+          [params.applicationId],
+        );
+        await pool.query(
+          `INSERT INTO riwayat_status_ppdb (pendaftaran_ppdb_id, status_sebelumnya, status, catatan)
+           VALUES ($1, $2, 'SUBMITTED', $3)`,
+          [
+            params.applicationId,
+            params.currentStatus,
+            `Wali murid mengunggah ulang berkas ${params.documentTypeName}; seluruh berkas revisi siap diverifikasi ulang.`,
+          ],
+        );
+      } else {
+        await pool.query(
+          `UPDATE pendaftaran_ppdb
+           SET dokumen_kurang = $2::jsonb,
+               diperbarui_pada = NOW()
+           WHERE id = $1`,
+          [params.applicationId, JSON.stringify(nextMissing)],
+        );
+        await pool.query(
+          `INSERT INTO riwayat_status_ppdb (pendaftaran_ppdb_id, status_sebelumnya, status, catatan)
+           VALUES ($1, $2, $2, $3)`,
+          [
+            params.applicationId,
+            params.currentStatus,
+            `Wali murid mengunggah ulang berkas ${params.documentTypeName}.`,
+          ],
+        );
+      }
     }
     const oldKey = previous.rows[0]?.file_url as string | undefined;
     if (oldKey && oldKey !== objectKey) {
@@ -826,7 +949,7 @@ async function storeApplicationDocument(params: {
         console.error("[ppdb:document-cleanup]", error);
       });
     }
-    return { document: saved.rows[0] };
+    return { document: saved.rows[0], applicationStatus };
   } catch (error) {
     console.error("[ppdb:document-upload]", error);
     await s3.send(new DeleteObjectCommand({ Bucket: "ppdb-documents", Key: objectKey })).catch(() => undefined);
@@ -856,11 +979,16 @@ app.post("/registrations/:id/documents", async (c) => {
   if (!applicationNumberValue || phoneCanon.length < 9) {
     return c.json({ error: "Nomor pendaftaran dan WhatsApp wajib diisi." }, 400);
   }
-  const documentTypeId = await resolveDocumentTypeId(documentType);
-  if (!documentTypeId) return c.json({ error: "Jenis berkas tidak dikenal atau nonaktif." }, 400);
+  const docTypeMeta = await resolveDocumentTypeId(documentType);
+  if (!docTypeMeta) return c.json({ error: "Jenis berkas tidak dikenal atau nonaktif." }, 400);
   if (!(file instanceof File) || file.size === 0) return c.json({ error: "Berkas wajib dipilih." }, 400);
   if (file.size > 5 * 1024 * 1024) return c.json({ error: "Ukuran berkas maksimal 5 MB." }, 413);
   if (!documentMimeTypes.has(file.type)) return c.json({ error: "Format berkas harus PDF, JPG, PNG, atau WebP." }, 415);
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!matchesMagicBytes(bytes, file.type)) {
+    return c.json({ error: "Isi berkas tidak sesuai dengan format PDF, JPG, PNG, atau WebP yang sah." }, 415);
+  }
 
   const candidates = await pool.query(
     `SELECT a.id, a.status, g.nomor_hp
@@ -871,6 +999,17 @@ app.post("/registrations/:id/documents", async (c) => {
   );
   const matched = candidates.rows.find((row) => canonicalPhone(String(row.nomor_hp ?? "")) === phoneCanon);
   if (!matched) return c.json({ error: "Pendaftaran tidak ditemukan." }, 404);
+  if (FINALIZED_PPDB_STATUSES.has(String(matched.status))) {
+    return c.json({ error: "Pendaftaran sudah ditetapkan sehingga berkas tidak dapat diubah." }, 409);
+  }
+
+  const existingDoc = await pool.query(
+    `SELECT status_verifikasi FROM dokumen_pendaftaran_ppdb WHERE pendaftaran_ppdb_id = $1 AND kode_jenis_dokumen = $2 LIMIT 1`,
+    [id, documentType],
+  );
+  if (existingDoc.rows[0]?.status_verifikasi === "VERIFIED") {
+    return c.json({ error: "Berkas ini sudah dinyatakan sah dan tidak dapat ditimpa." }, 409);
+  }
 
   try {
     const result = await storeApplicationDocument({
@@ -878,8 +1017,10 @@ app.post("/registrations/:id/documents", async (c) => {
       applicationNumber: applicationNumberValue,
       currentStatus: String(matched.status),
       documentType,
-      documentTypeId,
+      documentTypeId: docTypeMeta.id,
+      documentTypeName: docTypeMeta.name,
       file,
+      bytes,
       isRevisionUpload: false,
     });
     return c.json(result, 201);
@@ -909,11 +1050,16 @@ app.post("/status/:applicationNumber/documents", async (c) => {
   if (!applicationNumberValue || phoneCanon.length < 9) {
     return c.json({ error: "Nomor pendaftaran dan WhatsApp wajib diisi." }, 400);
   }
-  const documentTypeId = await resolveDocumentTypeId(documentType);
-  if (!documentTypeId) return c.json({ error: "Jenis berkas tidak dikenal atau nonaktif." }, 400);
+  const docTypeMeta = await resolveDocumentTypeId(documentType);
+  if (!docTypeMeta) return c.json({ error: "Jenis berkas tidak dikenal atau nonaktif." }, 400);
   if (!(file instanceof File) || file.size === 0) return c.json({ error: "Berkas wajib dipilih." }, 400);
   if (file.size > 5 * 1024 * 1024) return c.json({ error: "Ukuran berkas maksimal 5 MB." }, 413);
   if (!documentMimeTypes.has(file.type)) return c.json({ error: "Format berkas harus PDF, JPG, PNG, atau WebP." }, 415);
+
+  const bytes = new Uint8Array(await file.arrayBuffer());
+  if (!matchesMagicBytes(bytes, file.type)) {
+    return c.json({ error: "Isi berkas tidak sesuai dengan format PDF, JPG, PNG, atau WebP yang sah." }, 415);
+  }
 
   const candidates = await pool.query(
     `SELECT a.id::text, a.status, g.nomor_hp
@@ -924,18 +1070,35 @@ app.post("/status/:applicationNumber/documents", async (c) => {
   );
   const matched = candidates.rows.find((row) => canonicalPhone(String(row.nomor_hp ?? "")) === phoneCanon);
   if (!matched) return c.json({ error: "Data pendaftaran tidak ditemukan." }, 404);
-  if (!["SUBMITTED", "NEEDS_REVISION"].includes(String(matched.status))) {
-    return c.json({ error: "Berkas hanya dapat diunggah ulang saat status Menunggu Verifikasi atau Perlu Perbaikan." }, 409);
+  const appStatus = String(matched.status);
+  if (FINALIZED_PPDB_STATUSES.has(appStatus)) {
+    return c.json({ error: "Pendaftaran sudah ditetapkan sehingga berkas tidak dapat diubah." }, 409);
+  }
+
+  const existingDoc = await pool.query(
+    `SELECT status_verifikasi FROM dokumen_pendaftaran_ppdb WHERE pendaftaran_ppdb_id = $1 AND kode_jenis_dokumen = $2 LIMIT 1`,
+    [String(matched.id), documentType],
+  );
+  const existingStatus = existingDoc.rows[0]?.status_verifikasi as string | undefined;
+  if (existingStatus === "VERIFIED") {
+    return c.json({ error: "Dokumen ini sudah dinyatakan sah dan tidak perlu diunggah ulang." }, 409);
+  }
+
+  const docNeedsReupload = existingStatus === "NEEDS_REVISION" || existingStatus === "REJECTED" || !existingStatus;
+  if (!["SUBMITTED", "NEEDS_REVISION"].includes(appStatus) && !docNeedsReupload) {
+    return c.json({ error: "Berkas ini tidak dalam status perlu perbaikan." }, 409);
   }
 
   try {
     const result = await storeApplicationDocument({
       applicationId: String(matched.id),
       applicationNumber: applicationNumberValue,
-      currentStatus: String(matched.status),
+      currentStatus: appStatus,
       documentType,
-      documentTypeId,
+      documentTypeId: docTypeMeta.id,
+      documentTypeName: docTypeMeta.name,
       file,
+      bytes,
       isRevisionUpload: true,
     });
     return c.json(result, 201);
@@ -996,7 +1159,8 @@ app.patch("/registrations/:id/documents/:documentId", async (c) => {
     [documentId, id, status, cleanText(body?.note, 1000) || null, actorId(c.req.raw)],
   );
   if (!result.rows[0]) return c.json({ error: "Berkas tidak ditemukan." }, 404);
-  return c.json({ document: result.rows[0] });
+  const application = await findApplication(pool, id);
+  return c.json({ document: result.rows[0], application });
 });
 
 app.get("/registrations", async (c) => {
@@ -1017,10 +1181,15 @@ app.get("/status/:applicationNumber", async (c) => {
   if (!applicationNumber || phoneCanon.length < 9) {
     return c.json({ error: "Nomor pendaftaran dan WhatsApp wajib diisi." }, 400);
   }
-  const result = await pool.query(
-    `${applicationSelect} WHERE a.nomor_pendaftaran = $1`,
-    [applicationNumber],
-  );
+  const [result, docTypesRes] = await Promise.all([
+    pool.query(`${applicationSelect} WHERE a.nomor_pendaftaran = $1`, [applicationNumber]),
+    pool.query(`
+      SELECT kode AS code, nama AS name, wajib AS "isRequired", deskripsi AS description
+      FROM jenis_dokumen_ppdb
+      WHERE status = 'ACTIVE' AND status_aktif = TRUE
+      ORDER BY urutan ASC, wajib DESC, kode ASC
+    `),
+  ]);
   const row = result.rows.find((candidate) => canonicalPhone(String(candidate.teleponWali ?? "")) === phoneCanon);
   if (!row) return c.json({ error: "Data pendaftaran tidak ditemukan." }, 404);
   return c.json({
@@ -1040,6 +1209,9 @@ app.get("/status/:applicationNumber", async (c) => {
     interviewScheduledAt: row.interviewScheduledAt || null,
     interviewLocation: row.interviewLocation || null,
     documents: row.documents ?? [],
+    documentTypes: docTypesRes.rows,
+    notificationPreferences: row.notificationPreferences ?? { whatsapp: true, email: false },
+    lastNotification: row.lastNotification ?? null,
     updatedAt: row.tanggalDaftar,
   });
 });
@@ -1335,6 +1507,74 @@ app.patch("/registrations/:id", async (c) => {
       );
     }
     if (body.action === "VERIFY") {
+      if (nextStatus === "UNDER_REVIEW") {
+        const docStats = await client.query(
+          `SELECT
+             COUNT(*)::int AS total_docs,
+             COUNT(*) FILTER (WHERE status_verifikasi = 'REJECTED')::int AS rejected_docs
+           FROM dokumen_pendaftaran_ppdb
+           WHERE pendaftaran_ppdb_id = $1`,
+          [id],
+        );
+        const totalDocs = Number(docStats.rows[0]?.total_docs ?? 0);
+        const rejectedDocs = Number(docStats.rows[0]?.rejected_docs ?? 0);
+        if (totalDocs === 0) {
+          await client.query("ROLLBACK");
+          return c.json({ error: "Belum ada berkas persyaratan yang diunggah oleh pendaftar." }, 400);
+        }
+        if (rejectedDocs > 0) {
+          await client.query("ROLLBACK");
+          return c.json({ error: "Masih ada berkas berstatus Ditolak. Minta perbaikan sebelum Verifikasi Lengkap." }, 409);
+        }
+        await client.query(
+          `UPDATE dokumen_pendaftaran_ppdb
+           SET status_verifikasi = 'VERIFIED',
+               catatan_verifikasi = CASE
+                 WHEN status_verifikasi = 'VERIFIED' AND catatan_verifikasi IS NOT NULL THEN catatan_verifikasi
+                 ELSE 'Dokumen sah (disahkan melalui Verifikasi Lengkap).'
+               END,
+               diverifikasi_oleh = $2,
+               diverifikasi_pada = NOW()
+           WHERE pendaftaran_ppdb_id = $1
+             AND status_verifikasi <> 'REJECTED'`,
+          [id, actor],
+        );
+      } else if (nextStatus === "NEEDS_REVISION" && Array.isArray(body.missingDocuments) && body.missingDocuments.length > 0) {
+        const targetTerms = body.missingDocuments
+          .map((item) => cleanText(item, 120).toLowerCase())
+          .filter(Boolean);
+        if (targetTerms.length > 0) {
+          const uploadedDocs = await client.query(
+            `SELECT d.id::text, d.kode_jenis_dokumen AS code, COALESCE(j.nama, d.kode_jenis_dokumen) AS name
+             FROM dokumen_pendaftaran_ppdb d
+             LEFT JOIN jenis_dokumen_ppdb j ON j.id = d.jenis_dokumen_id
+             WHERE d.pendaftaran_ppdb_id = $1`,
+            [id],
+          );
+          const matchedDocIds = uploadedDocs.rows
+            .filter((row) => {
+              const codeL = String(row.code ?? "").toLowerCase();
+              const nameL = String(row.name ?? "").toLowerCase();
+              return targetTerms.some(
+                (t) => t === codeL || t === nameL || nameL.includes(t) || t.includes(nameL),
+              );
+            })
+            .map((row) => String(row.id));
+          if (matchedDocIds.length > 0) {
+            await client.query(
+              `UPDATE dokumen_pendaftaran_ppdb
+               SET status_verifikasi = 'NEEDS_REVISION',
+                   catatan_verifikasi = COALESCE($3, 'Mohon unggah ulang dokumen yang jelas dan sesuai.'),
+                   diverifikasi_oleh = $2,
+                   diverifikasi_pada = NOW()
+               WHERE pendaftaran_ppdb_id = $1
+                 AND id = ANY($4::uuid[])`,
+              [id, actor, note, matchedDocIds],
+            );
+          }
+        }
+      }
+
       await client.query(
         `INSERT INTO verifikasi_ppdb (
            pendaftaran_ppdb_id, status, catatan, diverifikasi_oleh, diverifikasi_pada
@@ -1494,12 +1734,16 @@ app.post("/cms/media", async (c) => {
 
   const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, "-").slice(-120) || "media";
   const objectKey = `cms/${randomUUID()}-${safeName}`;
+  const mediaBytes = new Uint8Array(await file.arrayBuffer());
+  if (!matchesMagicBytes(mediaBytes, file.type)) {
+    return c.json({ error: "Isi berkas media tidak valid atau mengandung skrip berbahaya." }, 415);
+  }
 
   try {
     await s3.send(new PutObjectCommand({
       Bucket: "ppdb-documents",
       Key: objectKey,
-      Body: new Uint8Array(await file.arrayBuffer()),
+      Body: mediaBytes,
       ContentType: file.type,
     }));
     const saved = await pool.query(
@@ -1560,6 +1804,8 @@ app.get("/media/:id", async (c) => {
     return c.body(bytes, 200, {
       "Content-Type": String(result.rows[0].tipe_file || "application/octet-stream"),
       "Cache-Control": "public, max-age=3600",
+      "X-Content-Type-Options": "nosniff",
+      "Content-Security-Policy": "sandbox",
     });
   } catch (error) {
     console.error("[cms:media-serve]", error);
