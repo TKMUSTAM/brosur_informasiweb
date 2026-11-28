@@ -1,10 +1,40 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, Copy, MessageCircle, ArrowRight, ShieldCheck, User, Users, FileCheck, Upload } from 'lucide-react'
+import { Check, Copy, MessageCircle, ArrowRight, ShieldCheck, User, Users, FileCheck, Upload, Printer, RotateCcw } from 'lucide-react'
 import { Button } from '../Buttons'
 import { useCMS } from '../../hooks/useCMS'
 import { programs as defaultPrograms } from '../../data/programs'
 import { submitPpdbRegistration, uploadPpdbDocument, type PpdbDocumentType } from '../../lib/ppdbApi'
+
+const DRAFT_STORAGE_KEY = 'mustam_ppdb_draft_v1'
+
+function computeChildAge(dateStr: string): { valid: boolean; years: number; months: number; error?: string } {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+    return { valid: false, years: 0, months: 0, error: 'Tanggal lahir tidak valid' }
+  }
+  const birth = new Date(`${dateStr}T00:00:00`)
+  const now = new Date()
+  if (Number.isNaN(birth.getTime()) || birth.getTime() > now.getTime()) {
+    return { valid: false, years: 0, months: 0, error: 'Tanggal lahir tidak boleh di masa depan' }
+  }
+  let years = now.getFullYear() - birth.getFullYear()
+  let months = now.getMonth() - birth.getMonth()
+  if (now.getDate() < birth.getDate()) months -= 1
+  if (months < 0) {
+    years -= 1
+    months += 12
+  }
+  const exactYears = years + months / 12
+  if (exactYears < 1 || exactYears > 10) {
+    return {
+      valid: false,
+      years,
+      months,
+      error: 'Usia calon siswa harus berada pada rentang PAUD/TK (1 sampai 10 tahun)',
+    }
+  }
+  return { valid: true, years, months }
+}
 
 type FormState = {
   // Calon siswa
@@ -85,6 +115,66 @@ export default function PPDBForm() {
   const [documents, setDocuments] = useState<DocumentMap>({})
   const [notifWhatsapp, setNotifWhatsapp] = useState(true)
   const [notifEmail, setNotifEmail] = useState(true)
+  const [draftRestored, setDraftRestored] = useState(false)
+  const [draftReady, setDraftReady] = useState(false)
+
+  useEffect(() => {
+    try {
+      const raw = window.localStorage.getItem(DRAFT_STORAGE_KEY)
+      if (raw) {
+        const parsed = JSON.parse(raw) as {
+          form?: Partial<FormState>
+          customValues?: Record<string, string | boolean>
+          notifWhatsapp?: boolean
+          notifEmail?: boolean
+        }
+        if (parsed?.form && Object.values(parsed.form).some((v) => typeof v === 'string' && v.trim() !== '')) {
+          setForm({ ...empty, ...parsed.form })
+          if (parsed.customValues) setCustomValues(parsed.customValues)
+          if (typeof parsed.notifWhatsapp === 'boolean') setNotifWhatsapp(parsed.notifWhatsapp)
+          if (typeof parsed.notifEmail === 'boolean') setNotifEmail(parsed.notifEmail)
+          setDraftRestored(true)
+        }
+      }
+    } catch {
+      // Abaikan jika penyimpanan lokal tidak tersedia
+    } finally {
+      setDraftReady(true)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!draftReady || regNo) return
+    try {
+      const hasAnyValue =
+        Object.entries(form).some(([k, v]) => k !== 'jenisKelamin' && k !== 'program' && k !== 'jalur' && v.trim() !== '') ||
+        Object.keys(customValues).length > 0
+      if (!hasAnyValue) {
+        window.localStorage.removeItem(DRAFT_STORAGE_KEY)
+        return
+      }
+      window.localStorage.setItem(
+        DRAFT_STORAGE_KEY,
+        JSON.stringify({ form, customValues, notifWhatsapp, notifEmail }),
+      )
+    } catch {
+      // Abaikan jika penyimpanan lokal penuh atau dibatasi
+    }
+  }, [draftReady, regNo, form, customValues, notifWhatsapp, notifEmail])
+
+  const clearDraft = () => {
+    try {
+      window.localStorage.removeItem(DRAFT_STORAGE_KEY)
+    } catch {
+      // ignore
+    }
+    setForm(empty)
+    setCustomValues({})
+    setDocuments({})
+    setErrors({})
+    setStep(1)
+    setDraftRestored(false)
+  }
 
   const set = (key: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }))
@@ -93,7 +183,14 @@ export default function PPDBForm() {
     const errs: Record<string, string> = {}
     if (!form.nama.trim()) errs.nama = 'Nama lengkap anak wajib diisi'
     if (!/^\d{16}$/.test(form.nik)) errs.nik = 'NIK anak wajib terdiri dari 16 digit'
-    if (!form.tanggalLahir) errs.tanggalLahir = 'Tanggal lahir wajib diisi'
+    if (!form.tanggalLahir) {
+      errs.tanggalLahir = 'Tanggal lahir wajib diisi'
+    } else {
+      const ageCheck = computeChildAge(form.tanggalLahir)
+      if (!ageCheck.valid && ageCheck.error) {
+        errs.tanggalLahir = ageCheck.error
+      }
+    }
     setErrors(errs)
     return Object.keys(errs).length === 0
   }
@@ -211,6 +308,12 @@ export default function PPDBForm() {
         }
       }
 
+      try {
+        window.localStorage.removeItem(DRAFT_STORAGE_KEY)
+      } catch {
+        // ignore
+      }
+      setDraftRestored(false)
       setRegNo(result.applicationNumber)
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Pendaftaran belum dapat dikirim.')
@@ -279,8 +382,8 @@ export default function PPDBForm() {
           </button>
         </div>
 
-        {/* Action WhatsApp & Cek Status */}
-        <div className="flex w-full max-w-md flex-col gap-3">
+        {/* Action WhatsApp, Cetak & Cek Status */}
+        <div className="flex w-full max-w-md flex-col gap-3 print:hidden">
           <a
             href={waUrl}
             target="_blank"
@@ -290,6 +393,14 @@ export default function PPDBForm() {
             <MessageCircle className="h-5 w-5 text-gold" />
             <span>Kirim Format ke WhatsApp Admin PPDB</span>
           </a>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="flex min-h-11 items-center justify-center gap-2 rounded-2xl border border-primary/25 bg-white px-5 text-xs font-bold text-primary hover:bg-softgreen transition-colors cursor-pointer"
+          >
+            <Printer className="h-4 w-4" />
+            <span>Cetak / Simpan PDF Bukti Pendaftaran</span>
+          </button>
           <Link
             to={`/ppdb/status?no=${encodeURIComponent(regNo)}&phone=${encodeURIComponent(form.whatsapp)}`}
             className="flex min-h-11 items-center justify-center rounded-2xl border border-primary/20 bg-softgreen px-5 text-xs font-bold text-primary hover:bg-primary hover:text-white transition-colors"
@@ -298,16 +409,13 @@ export default function PPDBForm() {
           </Link>
         </div>
 
-        <div className="border-t border-primary/5 pt-4">
+        <div className="border-t border-primary/5 pt-4 print:hidden">
           <Button
             variant="ghost"
             size="sm"
             onClick={() => {
-              setForm(empty)
-              setCustomValues({})
+              clearDraft()
               setRegNo(null)
-              setStep(1)
-              setDocuments({})
             }}
           >
             Daftarkan Calon Siswa Lain
@@ -318,7 +426,7 @@ export default function PPDBForm() {
   }
 
   const inputCls = (key: string) =>
-    `min-h-11 w-full rounded-2xl border-2 bg-cream px-4 py-3 text-sm font-medium text-ink outline-none transition-colors focus:border-primary ${
+    `min-h-11 w-full rounded-2xl border-2 bg-cream px-4 py-3 text-sm font-medium text-ink transition-colors focus:border-primary ${
       errors[key] ? 'border-warmred bg-softred/30' : 'border-primary/10 hover:border-primary/30'
     }`
 
@@ -326,6 +434,22 @@ export default function PPDBForm() {
 
   return (
     <form id="daftar-top" onSubmit={submit} className="rounded-3xl border border-primary/10 bg-white p-6 shadow-lift sm:p-10" noValidate>
+      {draftRestored && (
+        <div
+          role="status"
+          className="mb-5 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-primary/20 bg-softgreen/70 px-4 py-3 text-xs font-semibold text-primary"
+        >
+          <span>Draf isian sebelumnya dipulihkan otomatis. Berkas lampiran tetap perlu dipilih ulang.</span>
+          <button
+            type="button"
+            onClick={clearDraft}
+            className="inline-flex min-h-9 items-center gap-1 rounded-xl border border-primary/25 bg-white px-3 py-1.5 text-xs font-bold text-primary hover:bg-primary hover:text-white transition-colors cursor-pointer"
+          >
+            <RotateCcw className="h-3.5 w-3.5" />
+            <span>Reset Draf</span>
+          </button>
+        </div>
+      )}
       {/* Progress Steps Header */}
       <div className="mb-8 flex items-center justify-between border-b border-primary/10 pb-6">
         <div className="flex items-center gap-2">

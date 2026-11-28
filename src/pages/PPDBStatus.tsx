@@ -262,6 +262,7 @@ export default function PPDBStatus() {
                   {result.program && (
                     <p className="mt-0.5 text-xs font-semibold text-ink-soft">
                       Jenjang: {result.program} {result.jalur ? `• Jalur ${result.jalur}` : ''}
+                      {result.academicYear ? ` • TA ${result.academicYear}` : ''}
                     </p>
                   )}
                 </div>
@@ -510,6 +511,55 @@ export default function PPDBStatus() {
                   })}
                 </div>
               </div>
+
+              {result.statusHistory && result.statusHistory.length > 0 && (
+                <div className="border-t border-primary/10 pt-4 space-y-2.5">
+                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-primary">
+                    Riwayat Proses Pendaftaran
+                  </h3>
+                  <ol className="space-y-2 border-l-2 border-primary/20 pl-4">
+                    {result.statusHistory.map((item) => {
+                      const statusMap: Record<string, string> = {
+                        SUBMITTED: 'Formulir / Perbaikan Diterima',
+                        NEEDS_REVISION: 'Diminta Perbaikan Berkas',
+                        UNDER_REVIEW: 'Berkas Lengkap (Siap Wawancara)',
+                        INTERVIEW_SCHEDULED: 'Jadwal Wawancara Ditetapkan',
+                        INTERVIEW_COMPLETED: 'Wawancara & Observasi Selesai',
+                        ACCEPTED: 'Dinyatakan Lulus / Diterima',
+                        WAITLISTED: 'Masuk Daftar Tunggu',
+                        REJECTED: 'Belum Memenuhi Kuota',
+                        COMPLETED: 'Penempatan Rombel Selesai',
+                      }
+                      const formattedTime = item.createdAt
+                        ? new Intl.DateTimeFormat('id-ID', {
+                            timeZone: 'Asia/Jakarta',
+                            dateStyle: 'medium',
+                            timeStyle: 'short',
+                          }).format(new Date(item.createdAt))
+                        : ''
+                      return (
+                        <li key={item.id} className="relative text-xs">
+                          <span
+                            aria-hidden="true"
+                            className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-primary ring-2 ring-cream"
+                          />
+                          <div className="flex flex-wrap items-baseline justify-between gap-2">
+                            <span className="font-bold text-ink">
+                              {statusMap[item.status] ?? item.status}
+                            </span>
+                            {formattedTime && (
+                              <span className="text-[11px] font-mono text-ink-mute">{formattedTime} WIB</span>
+                            )}
+                          </div>
+                          {item.note && (
+                            <p className="mt-0.5 text-ink-soft leading-relaxed">{item.note}</p>
+                          )}
+                        </li>
+                      )
+                    })}
+                  </ol>
+                </div>
+              )}
             </div>
           )}
         </section>

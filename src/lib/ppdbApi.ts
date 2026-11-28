@@ -40,6 +40,7 @@ export type PpdbLookupResult = {
   applicationNumber: string
   candidateName: string
   program?: string | null
+  academicYear?: string | null
   jalur?: string | null
   nisn?: string | null
   nitkm?: string | null
@@ -57,6 +58,13 @@ export type PpdbLookupResult = {
     name: string
     isRequired: boolean
     description?: string | null
+  }>
+  statusHistory?: Array<{
+    id: string
+    previousStatus?: string | null
+    status: string
+    note?: string | null
+    createdAt: string
   }>
   notificationPreferences?: {
     whatsapp: boolean

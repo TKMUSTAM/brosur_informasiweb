@@ -115,6 +115,48 @@ function cleanText(value: unknown, maxLength: number): string {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 }
 
+const rateLimitStore = new Map<string, { count: number; resetAt: number }>();
+
+function clientIp(request: Request): string {
+  const cf = request.headers.get("cf-connecting-ip")?.trim();
+  if (cf) return cf.slice(0, 64);
+  const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+  if (forwarded) return forwarded.slice(0, 64);
+  const real = request.headers.get("x-real-ip")?.trim();
+  if (real) return real.slice(0, 64);
+  return "unknown";
+}
+
+function checkRateLimit(bucket: string, ip: string, maxRequests: number, windowMs: number): { allowed: boolean; retryAfterSec: number } {
+  const now = Date.now();
+  if (rateLimitStore.size > 2000) {
+    for (const [k, v] of rateLimitStore.entries()) {
+      if (v.resetAt <= now) rateLimitStore.delete(k);
+    }
+  }
+  const key = `${bucket}:${ip}`;
+  const existing = rateLimitStore.get(key);
+  if (!existing || existing.resetAt <= now) {
+    rateLimitStore.set(key, { count: 1, resetAt: now + windowMs });
+    return { allowed: true, retryAfterSec: 0 };
+  }
+  if (existing.count >= maxRequests) {
+    return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((existing.resetAt - now) / 1000)) };
+  }
+  existing.count += 1;
+  return { allowed: true, retryAfterSec: 0 };
+}
+
+function isPlausibleChildBirthDate(dateStr: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const parsed = new Date(`${dateStr}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== dateStr) return false;
+  const now = new Date();
+  if (parsed.getTime() > now.getTime()) return false;
+  const ageYears = (now.getTime() - parsed.getTime()) / (365.25 * 24 * 3600 * 1000);
+  return ageYears >= 1 && ageYears <= 10;
+}
+
 function canonicalPhone(value: string): string {
   const digits = value.replace(/\D/g, "");
   if (digits.startsWith("0062")) return `0${digits.slice(4)}`;
@@ -160,7 +202,9 @@ function normalizeRegistration(input: RegistrationInput): NormalizedRegistration
 
   if (name.length < 2) throw new Error("Nama calon siswa wajib diisi.");
   if (!/^\d{16}$/.test(nik)) throw new Error("NIK calon siswa wajib terdiri dari 16 digit.");
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(birthDate)) throw new Error("Tanggal lahir tidak valid.");
+  if (!isPlausibleChildBirthDate(birthDate)) {
+    throw new Error("Tanggal lahir tidak valid atau di luar rentang usia PAUD/TK (1 sampai 10 tahun).");
+  }
   if (!program) throw new Error("Program tujuan wajib dipilih.");
   if (!parentFather && !parentMother) throw new Error("Nama orang tua atau wali wajib diisi.");
   if (fatherNik && !/^\d{16}$/.test(fatherNik)) throw new Error("NIK ayah wajib terdiri dari 16 digit.");
@@ -271,6 +315,9 @@ const applicationSelect = `
       jsonb_build_object('whatsapp', true, 'email', COALESCE(g.email IS NOT NULL AND g.email <> '', false))
     ) AS "notificationPreferences",
     a.data_tambahan->'lastNotification' AS "lastNotification",
+    a.periode_ppdb_id::text AS "periodId",
+    p.nama AS "periodName",
+    ta.nama AS "academicYear",
     gel.nama AS "gelombangNama",
     COALESCE(a.catatan_keputusan, 'Formulir pendaftaran daring diterima') AS keterangan,
     a.catatan_verifikasi AS "verificationNote",
@@ -301,9 +348,27 @@ const applicationSelect = `
       ) ORDER BY d.diunggah_pada)
       FROM dokumen_pendaftaran_ppdb d
       WHERE d.pendaftaran_ppdb_id = a.id
-    ), '[]'::jsonb) AS documents
+    ), '[]'::jsonb) AS documents,
+    COALESCE((
+      SELECT jsonb_agg(jsonb_build_object(
+        'id', h.id::text,
+        'previousStatus', h.status_sebelumnya,
+        'status', h.status,
+        'note', h.catatan,
+        'createdAt', h.dibuat_pada::text
+      ) ORDER BY h.dibuat_pada DESC)
+      FROM (
+        SELECT id, status_sebelumnya, status, catatan, dibuat_pada
+        FROM riwayat_status_ppdb
+        WHERE pendaftaran_ppdb_id = a.id
+        ORDER BY dibuat_pada DESC
+        LIMIT 20
+      ) h
+    ), '[]'::jsonb) AS "statusHistory"
   FROM pendaftaran_ppdb a
   JOIN wali_siswa g ON g.id = a.wali_utama_id
+  LEFT JOIN periode_ppdb p ON p.id = a.periode_ppdb_id
+  LEFT JOIN tahun_ajaran ta ON ta.id = p.tahun_ajaran_id
   LEFT JOIN gelombang_ppdb gel ON gel.id = a.gelombang_ppdb_id
   LEFT JOIN wawancara_ppdb i ON i.pendaftaran_ppdb_id = a.id
   LEFT JOIN penilaian_ppdb assessment ON assessment.pendaftaran_ppdb_id = a.id
@@ -345,8 +410,12 @@ app.get("/ppdb/meta", async (c) => {
           g.kuota_label AS quota,
           g.status,
           COALESCE(g.keterangan, '') AS description,
-          g.urutan AS "sortOrder"
+          g.urutan AS "sortOrder",
+          COUNT(a.id) FILTER (WHERE a.status <> 'REJECTED')::int AS "registeredCount",
+          COUNT(a.id) FILTER (WHERE a.status IN ('ACCEPTED', 'COMPLETED'))::int AS "acceptedCount"
         FROM gelombang_ppdb g
+        LEFT JOIN pendaftaran_ppdb a ON a.gelombang_ppdb_id = g.id
+        GROUP BY g.id
         ORDER BY g.urutan ASC, g.dibuat_pada ASC
       `),
       pool.query(`
@@ -586,6 +655,11 @@ app.get("/health", async (c) => {
 });
 
 app.post("/registrations", async (c) => {
+  const rl = checkRateLimit("ppdb_register", clientIp(c.req.raw), 12, 10 * 60 * 1000);
+  if (!rl.allowed) {
+    c.header("Retry-After", String(rl.retryAfterSec));
+    return c.json({ error: "Terlalu banyak percobaan pendaftaran. Silakan tunggu beberapa menit lalu coba lagi." }, 429);
+  }
   const contentLength = Number(c.req.header("content-length") ?? "0");
   if (contentLength > 64 * 1024) return c.json({ error: "Payload terlalu besar." }, 413);
 
@@ -636,46 +710,128 @@ app.post("/registrations", async (c) => {
     }
 
     let resolvedWaveId: string | null = registration.waveId;
-    if (!resolvedWaveId) {
+    let waveRow: { id: string; nama: string; status: string; kuota: number | null } | null = null;
+    if (resolvedWaveId) {
+      const chosenWave = await client.query(
+        `SELECT id::text, nama, status, kuota
+         FROM gelombang_ppdb
+         WHERE id = $1 AND periode_ppdb_id = $2
+         LIMIT 1`,
+        [resolvedWaveId, period.rows[0].id],
+      );
+      if (!chosenWave.rows[0] || chosenWave.rows[0].status !== "OPEN") {
+        await client.query("ROLLBACK");
+        return c.json({ error: "Gelombang pendaftaran yang dipilih belum dibuka atau sudah ditutup." }, 409);
+      }
+      waveRow = chosenWave.rows[0] as { id: string; nama: string; status: string; kuota: number | null };
+    } else {
       const openWave = await client.query(
-        `SELECT id FROM gelombang_ppdb
+        `SELECT id::text, nama, status, kuota
+         FROM gelombang_ppdb
          WHERE periode_ppdb_id = $1 AND status = 'OPEN'
          ORDER BY urutan ASC LIMIT 1`,
         [period.rows[0].id],
       );
-      resolvedWaveId = openWave.rows[0]?.id ?? null;
+      waveRow = (openWave.rows[0] as { id: string; nama: string; status: string; kuota: number | null } | undefined) ?? null;
+      resolvedWaveId = waveRow?.id ?? null;
     }
 
-    const guardian = await client.query(
-      `INSERT INTO wali_siswa (
-         nama_lengkap, nik, nomor_hp, email, alamat, nama_ayah, nama_ibu,
-         nomor_kk, nik_ayah, nik_ibu
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-       ON CONFLICT (nik) DO UPDATE SET
-         nama_lengkap = EXCLUDED.nama_lengkap,
-         nomor_hp = EXCLUDED.nomor_hp,
-         email = COALESCE(EXCLUDED.email, wali_siswa.email),
-         alamat = COALESCE(EXCLUDED.alamat, wali_siswa.alamat),
-         nama_ayah = COALESCE(EXCLUDED.nama_ayah, wali_siswa.nama_ayah),
-         nama_ibu = COALESCE(EXCLUDED.nama_ibu, wali_siswa.nama_ibu),
-         nomor_kk = COALESCE(EXCLUDED.nomor_kk, wali_siswa.nomor_kk),
-         nik_ayah = COALESCE(EXCLUDED.nik_ayah, wali_siswa.nik_ayah),
-         nik_ibu = COALESCE(EXCLUDED.nik_ibu, wali_siswa.nik_ibu),
-         diperbarui_pada = NOW()
-       RETURNING id`,
-      [
-        registration.guardianName,
-        registration.guardianNik,
-        registration.whatsapp,
-        registration.email,
-        registration.guardianAddress,
-        registration.parentFather,
-        registration.parentMother,
-        registration.familyCardNumber,
-        registration.fatherNik,
-        registration.motherNik,
-      ],
-    );
+    if (waveRow && Number(waveRow.kuota ?? 0) > 0) {
+      const waveAccepted = await client.query(
+        `SELECT COUNT(*)::int AS accepted_count
+         FROM pendaftaran_ppdb
+         WHERE gelombang_ppdb_id = $1
+           AND status IN ('ACCEPTED', 'COMPLETED')`,
+        [waveRow.id],
+      );
+      if (Number(waveAccepted.rows[0]?.accepted_count ?? 0) >= Number(waveRow.kuota)) {
+        await client.query("ROLLBACK");
+        return c.json({ error: `Kuota penerimaan pada ${waveRow.nama} sudah penuh.` }, 409);
+      }
+    }
+
+    let guardianId: string;
+    if (registration.guardianNik) {
+      const existingGuardian = await client.query(
+        `SELECT id::text, nomor_hp FROM wali_siswa WHERE nik = $1 LIMIT 1 FOR UPDATE`,
+        [registration.guardianNik],
+      );
+      if (existingGuardian.rows[0]) {
+        const existingPhone = canonicalPhone(String(existingGuardian.rows[0].nomor_hp ?? ""));
+        if (existingPhone && existingPhone !== canonicalPhone(registration.whatsapp)) {
+          await client.query("ROLLBACK");
+          return c.json({
+            error: "NIK orang tua/wali sudah terdaftar dengan nomor WhatsApp berbeda. Gunakan nomor WhatsApp terdaftar atau hubungi Admin PPDB.",
+          }, 409);
+        }
+        await client.query(
+          `UPDATE wali_siswa
+           SET email = COALESCE(wali_siswa.email, $2),
+               alamat = COALESCE(wali_siswa.alamat, $3),
+               nama_ayah = COALESCE(wali_siswa.nama_ayah, $4),
+               nama_ibu = COALESCE(wali_siswa.nama_ibu, $5),
+               nomor_kk = COALESCE(wali_siswa.nomor_kk, $6),
+               nik_ayah = COALESCE(wali_siswa.nik_ayah, $7),
+               nik_ibu = COALESCE(wali_siswa.nik_ibu, $8),
+               diperbarui_pada = NOW()
+           WHERE id = $1`,
+          [
+            existingGuardian.rows[0].id,
+            registration.email,
+            registration.guardianAddress,
+            registration.parentFather,
+            registration.parentMother,
+            registration.familyCardNumber,
+            registration.fatherNik,
+            registration.motherNik,
+          ],
+        );
+        guardianId = String(existingGuardian.rows[0].id);
+      } else {
+        const insertedGuardian = await client.query(
+          `INSERT INTO wali_siswa (
+             nama_lengkap, nik, nomor_hp, email, alamat, nama_ayah, nama_ibu,
+             nomor_kk, nik_ayah, nik_ibu
+           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+           RETURNING id::text`,
+          [
+            registration.guardianName,
+            registration.guardianNik,
+            registration.whatsapp,
+            registration.email,
+            registration.guardianAddress,
+            registration.parentFather,
+            registration.parentMother,
+            registration.familyCardNumber,
+            registration.fatherNik,
+            registration.motherNik,
+          ],
+        );
+        guardianId = String(insertedGuardian.rows[0].id);
+      }
+    } else {
+      const insertedGuardian = await client.query(
+        `INSERT INTO wali_siswa (
+           nama_lengkap, nik, nomor_hp, email, alamat, nama_ayah, nama_ibu,
+           nomor_kk, nik_ayah, nik_ibu
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+         RETURNING id::text`,
+        [
+          registration.guardianName,
+          null,
+          registration.whatsapp,
+          registration.email,
+          registration.guardianAddress,
+          registration.parentFather,
+          registration.parentMother,
+          registration.familyCardNumber,
+          registration.fatherNik,
+          registration.motherNik,
+        ],
+      );
+      guardianId = String(insertedGuardian.rows[0].id);
+    }
+    const guardian = { rows: [{ id: guardianId }] };
 
     const educationLevel = await client.query(
       "SELECT id FROM tingkat_pendidikan WHERE kode = $1 AND status = 'ACTIVE' LIMIT 1",
@@ -958,6 +1114,11 @@ async function storeApplicationDocument(params: {
 }
 
 app.post("/registrations/:id/documents", async (c) => {
+  const rl = checkRateLimit("ppdb_doc_upload", clientIp(c.req.raw), 25, 10 * 60 * 1000);
+  if (!rl.allowed) {
+    c.header("Retry-After", String(rl.retryAfterSec));
+    return c.json({ error: "Terlalu banyak unggahan berkas. Tunggu beberapa menit lalu coba lagi." }, 429);
+  }
   if (!process.env.AWS_ENDPOINT_URL_S3) return c.json({ error: "Penyimpanan berkas belum tersedia." }, 503);
   const id = c.req.param("id");
   if (!/^[0-9a-f-]{36}$/i.test(id)) return c.json({ error: "ID pendaftaran tidak valid." }, 400);
@@ -1030,6 +1191,11 @@ app.post("/registrations/:id/documents", async (c) => {
 });
 
 app.post("/status/:applicationNumber/documents", async (c) => {
+  const rl = checkRateLimit("ppdb_doc_upload", clientIp(c.req.raw), 25, 10 * 60 * 1000);
+  if (!rl.allowed) {
+    c.header("Retry-After", String(rl.retryAfterSec));
+    return c.json({ error: "Terlalu banyak unggahan berkas. Tunggu beberapa menit lalu coba lagi." }, 429);
+  }
   if (!process.env.AWS_ENDPOINT_URL_S3) return c.json({ error: "Penyimpanan berkas belum tersedia." }, 503);
   const applicationNumberValue = cleanText(c.req.param("applicationNumber"), 80);
   const contentLength = Number(c.req.header("content-length") ?? "0");
@@ -1175,6 +1341,11 @@ app.get("/registrations", async (c) => {
 });
 
 app.get("/status/:applicationNumber", async (c) => {
+  const rl = checkRateLimit("ppdb_status_lookup", clientIp(c.req.raw), 35, 5 * 60 * 1000);
+  if (!rl.allowed) {
+    c.header("Retry-After", String(rl.retryAfterSec));
+    return c.json({ error: "Terlalu banyak pencarian status. Tunggu beberapa menit lalu coba lagi." }, 429);
+  }
   const applicationNumber = cleanText(c.req.param("applicationNumber"), 80);
   const phone = cleanText(c.req.query("phone"), 30);
   const phoneCanon = canonicalPhone(phone);
@@ -1197,6 +1368,7 @@ app.get("/status/:applicationNumber", async (c) => {
     applicationNumber: row.noPendaftaran,
     candidateName: row.nama,
     program: row.program || null,
+    academicYear: row.academicYear || null,
     jalur: row.jalur,
     nisn: row.nisn || null,
     nitkm: row.nitkm || null,
@@ -1210,6 +1382,7 @@ app.get("/status/:applicationNumber", async (c) => {
     interviewLocation: row.interviewLocation || null,
     documents: row.documents ?? [],
     documentTypes: docTypesRes.rows,
+    statusHistory: row.statusHistory ?? [],
     notificationPreferences: row.notificationPreferences ?? { whatsapp: true, email: false },
     lastNotification: row.lastNotification ?? null,
     updatedAt: row.tanggalDaftar,
@@ -1222,13 +1395,14 @@ app.patch("/registrations/:id", async (c) => {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return c.json({ error: "ID pendaftaran tidak valid." }, 400);
 
   const body = await c.req.json<{
-    action?: "VERIFY" | "SCHEDULE_INTERVIEW" | "COMPLETE_INTERVIEW" | "DECIDE" | "PLACE";
+    action?: "VERIFY" | "SCHEDULE_INTERVIEW" | "COMPLETE_INTERVIEW" | "DECIDE" | "PLACE" | "UPDATE_PROFILE";
     status?: string;
     decisionNote?: string;
     metadata?: Record<string, unknown>;
     missingDocuments?: string[];
   }>();
   const allowedStatuses = new Set([
+    "SUBMITTED",
     "UNDER_REVIEW",
     "NEEDS_REVISION",
     "INTERVIEW_SCHEDULED",
@@ -1237,7 +1411,10 @@ app.patch("/registrations/:id", async (c) => {
     "REJECTED",
     "WAITLISTED",
   ]);
-  if (!body.action || !body.status || !allowedStatuses.has(body.status)) {
+  if (
+    !body.action ||
+    (body.action !== "UPDATE_PROFILE" && (!body.status || !allowedStatuses.has(body.status)))
+  ) {
     return c.json({ error: "Aksi dan status tidak valid." }, 400);
   }
 
@@ -1245,7 +1422,7 @@ app.patch("/registrations/:id", async (c) => {
   try {
     await client.query("BEGIN");
     const current = await client.query(
-      "SELECT status FROM pendaftaran_ppdb WHERE id = $1 FOR UPDATE",
+      "SELECT status, wali_utama_id, gelombang_ppdb_id FROM pendaftaran_ppdb WHERE id = $1 FOR UPDATE",
       [id],
     );
     if (!current.rows[0]) {
@@ -1254,10 +1431,94 @@ app.patch("/registrations/:id", async (c) => {
     }
 
     const previousStatus = current.rows[0].status as string;
+    const guardianId = String(current.rows[0].wali_utama_id);
+    const currentWaveId = current.rows[0].gelombang_ppdb_id as string | null;
+
+    if (body.action === "UPDATE_PROFILE") {
+      if (previousStatus === "COMPLETED") {
+        await client.query("ROLLBACK");
+        return c.json({ error: "Data santri yang sudah masuk rombel aktif diubah melalui menu Data Santri." }, 409);
+      }
+      const meta = body.metadata ?? {};
+      const nextName = cleanText(meta.nama, 150);
+      const nextGender = cleanText(meta.gender, 2).toUpperCase();
+      const nextBirthDate = cleanText(meta.tanggalLahir, 10);
+      const nextBirthPlace = cleanText(meta.tempatLahir, 100);
+      const nextProgram = cleanText(meta.program, 100);
+      const nextTrack = cleanText(meta.jalur, 80);
+      const nextGuardianName = cleanText(meta.namaWali, 150);
+      const nextPhone = cleanText(meta.teleponWali, 30).replace(/[^+\d]/g, "");
+      const nextEmail = cleanText(meta.email, 255).toLowerCase();
+
+      if (nextName && nextName.length < 2) {
+        await client.query("ROLLBACK");
+        return c.json({ error: "Nama calon santri minimal 2 karakter." }, 400);
+      }
+      if (nextGender && nextGender !== "L" && nextGender !== "P") {
+        await client.query("ROLLBACK");
+        return c.json({ error: "Jenis kelamin harus L atau P." }, 400);
+      }
+      if (nextBirthDate && !isPlausibleChildBirthDate(nextBirthDate)) {
+        await client.query("ROLLBACK");
+        return c.json({ error: "Tanggal lahir tidak valid untuk jenjang PAUD/TK." }, 400);
+      }
+      if (nextPhone && nextPhone.replace(/\D/g, "").length < 9) {
+        await client.query("ROLLBACK");
+        return c.json({ error: "Nomor WhatsApp wali tidak valid." }, 400);
+      }
+      if (nextEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
+        await client.query("ROLLBACK");
+        return c.json({ error: "Format alamat email tidak valid." }, 400);
+      }
+
+      const dbTrack =
+        nextTrack === "Beasiswa Yatim 100%" || nextTrack === "Beasiswa Yatim & Dhuafa"
+          ? "Beasiswa Yatim & Dhuafa"
+          : nextTrack === "Reguler"
+            ? "Reguler"
+            : null;
+
+      await client.query(
+        `UPDATE pendaftaran_ppdb
+         SET nama_lengkap = COALESCE(NULLIF($2, ''), nama_lengkap),
+             jenis_kelamin = COALESCE(NULLIF($3, ''), jenis_kelamin),
+             tanggal_lahir = COALESCE(NULLIF($4, '')::date, tanggal_lahir),
+             tempat_lahir = CASE WHEN $5 <> '' THEN $5 ELSE tempat_lahir END,
+             program_tujuan = COALESCE(NULLIF($6, ''), program_tujuan),
+             jalur_pendaftaran = COALESCE($7, jalur_pendaftaran),
+             diperbarui_pada = NOW()
+         WHERE id = $1`,
+        [id, nextName, nextGender, nextBirthDate, nextBirthPlace, nextProgram, dbTrack],
+      );
+
+      if (nextGuardianName || nextPhone || typeof meta.email === "string") {
+        await client.query(
+          `UPDATE wali_siswa
+           SET nama_lengkap = COALESCE(NULLIF($2, ''), nama_lengkap),
+               nomor_hp = COALESCE(NULLIF($3, ''), nomor_hp),
+               email = CASE WHEN $4 THEN NULLIF($5, '') ELSE email END,
+               diperbarui_pada = NOW()
+           WHERE id = $1`,
+          [guardianId, nextGuardianName, nextPhone, typeof meta.email === "string", nextEmail],
+        );
+      }
+
+      const actor = actorId(c.req.raw);
+      const editNote = cleanText(body.decisionNote, 500) || "Data profil pendaftar dikoreksi oleh Admin PPDB.";
+      await client.query(
+        `INSERT INTO riwayat_status_ppdb (pendaftaran_ppdb_id, status_sebelumnya, status, catatan, diubah_oleh)
+         VALUES ($1, $2, $2, $3, $4)`,
+        [id, previousStatus, editNote, actor],
+      );
+      const application = await findApplication(client, id);
+      await client.query("COMMIT");
+      return c.json({ application });
+    }
+
     if (body.action === "VERIFY" && !["SUBMITTED", "NEEDS_REVISION"].includes(previousStatus)) {
       await client.query("ROLLBACK"); return c.json({ error: "Data ini sudah diverifikasi." }, 409);
     }
-    if (body.action === "VERIFY" && !["UNDER_REVIEW", "NEEDS_REVISION"].includes(body.status)) {
+    if (body.action === "VERIFY" && !["UNDER_REVIEW", "NEEDS_REVISION"].includes(body.status!)) {
       await client.query("ROLLBACK"); return c.json({ error: "Hasil verifikasi tidak valid." }, 400);
     }
     if (body.action === "SCHEDULE_INTERVIEW" && previousStatus !== "UNDER_REVIEW") {
@@ -1266,11 +1527,33 @@ app.patch("/registrations/:id", async (c) => {
     if (body.action === "COMPLETE_INTERVIEW" && previousStatus !== "INTERVIEW_SCHEDULED") {
       await client.query("ROLLBACK"); return c.json({ error: "Hasil observasi hanya dapat dicatat setelah jadwal ditetapkan." }, 409);
     }
-    if (body.action === "DECIDE" && previousStatus !== "INTERVIEW_COMPLETED") {
-      await client.query("ROLLBACK"); return c.json({ error: "Calon siswa belum menunggu penetapan." }, 409);
+    if (body.action === "DECIDE" && !["INTERVIEW_COMPLETED", "WAITLISTED"].includes(previousStatus)) {
+      await client.query("ROLLBACK"); return c.json({ error: "Calon siswa belum menunggu penetapan atau tidak berada di daftar tunggu." }, 409);
     }
-    if (body.action === "DECIDE" && !["ACCEPTED", "REJECTED", "WAITLISTED"].includes(body.status)) {
+    if (body.action === "DECIDE" && !["ACCEPTED", "REJECTED", "WAITLISTED"].includes(body.status!)) {
       await client.query("ROLLBACK"); return c.json({ error: "Hasil penetapan tidak valid." }, 400);
+    }
+    if (body.action === "DECIDE" && previousStatus === "WAITLISTED" && body.status === "WAITLISTED") {
+      await client.query("ROLLBACK"); return c.json({ error: "Pendaftar sudah berada di daftar tunggu. Pilih Terima atau Tidak Diterima." }, 409);
+    }
+    if (body.action === "DECIDE" && body.status === "ACCEPTED" && currentWaveId) {
+      const waveCheck = await client.query(
+        `SELECT g.nama, g.kuota,
+                COUNT(a.id) FILTER (WHERE a.status IN ('ACCEPTED', 'COMPLETED') AND a.id <> $2)::int AS accepted_count
+         FROM gelombang_ppdb g
+         LEFT JOIN pendaftaran_ppdb a ON a.gelombang_ppdb_id = g.id
+         WHERE g.id = $1
+         GROUP BY g.id`,
+        [currentWaveId, id],
+      );
+      const cap = Number(waveCheck.rows[0]?.kuota ?? 0);
+      const acceptedCount = Number(waveCheck.rows[0]?.accepted_count ?? 0);
+      if (cap > 0 && acceptedCount >= cap) {
+        await client.query("ROLLBACK");
+        return c.json({
+          error: `Kuota penerimaan ${waveCheck.rows[0]?.nama || "gelombang"} sudah penuh (${cap} santri). Tetapkan Daftar Tunggu atau tambah kuota gelombang di CMS.`,
+        }, 409);
+      }
     }
     if (body.action === "PLACE" && previousStatus !== "ACCEPTED") {
       await client.query("ROLLBACK"); return c.json({ error: "Penempatan hanya untuk calon yang lulus." }, 409);
@@ -1281,7 +1564,7 @@ app.patch("/registrations/:id", async (c) => {
     const actor = actorId(c.req.raw);
     const note = cleanText(body.decisionNote, 1000) || null;
     const metadata = JSON.stringify(body.metadata ?? {});
-    let nextStatus = body.status;
+    let nextStatus = body.status!;
 
     if (body.action === "SCHEDULE_INTERVIEW") {
       const scheduledAt = cleanText(body.metadata?.scheduledAt, 60);
@@ -1637,36 +1920,50 @@ app.delete("/registrations/:id", async (c) => {
   try {
     await client.query("BEGIN");
     const application = await client.query(
-      "SELECT wali_utama_id FROM pendaftaran_ppdb WHERE id = $1 FOR UPDATE",
+      "SELECT wali_utama_id, status FROM pendaftaran_ppdb WHERE id = $1 FOR UPDATE",
       [id],
     );
     if (!application.rows[0]) {
       await client.query("ROLLBACK");
       return c.json({ error: "Pendaftaran tidak ditemukan." }, 404);
     }
+    const placedStudent = await client.query(
+      "SELECT id FROM siswa WHERE pendaftaran_ppdb_id = $1 LIMIT 1",
+      [id],
+    );
+    if (placedStudent.rows[0] || application.rows[0].status === "COMPLETED") {
+      await client.query("ROLLBACK");
+      return c.json({
+        error: "Calon santri sudah ditempatkan sebagai siswa aktif di rombel dan tidak dapat dihapus dari PPDB.",
+      }, 409);
+    }
     const storedObjects = await client.query(
       "SELECT file_url FROM dokumen_pendaftaran_ppdb WHERE pendaftaran_ppdb_id = $1 AND file_url IS NOT NULL",
       [id],
     );
-    const placedStudent = await client.query(
-      "SELECT id FROM siswa WHERE pendaftaran_ppdb_id = $1",
+    await client.query(
+      `DELETE FROM detail_penilaian_ppdb
+       WHERE penilaian_ppdb_id IN (SELECT id FROM penilaian_ppdb WHERE pendaftaran_ppdb_id = $1)`,
       [id],
     );
-    for (const student of placedStudent.rows) {
-      await client.query("DELETE FROM siswa_kelas WHERE siswa_id = $1", [student.id]);
-      await client.query("DELETE FROM siswa_wali WHERE siswa_id = $1", [student.id]);
-      await client.query("DELETE FROM absensi_siswa WHERE siswa_id = $1", [student.id]);
-      await client.query("DELETE FROM penilaian_siswa WHERE siswa_id = $1", [student.id]);
-      await client.query("DELETE FROM catatan_harian_siswa WHERE siswa_id = $1", [student.id]);
-      await client.query("DELETE FROM rapor WHERE siswa_id = $1", [student.id]);
-      await client.query("DELETE FROM tagihan WHERE siswa_id = $1", [student.id]);
-      await client.query("DELETE FROM dokumen_siswa WHERE siswa_id = $1", [student.id]);
-      await client.query("DELETE FROM siswa WHERE id = $1", [student.id]);
-    }
+    await client.query("DELETE FROM penilaian_ppdb WHERE pendaftaran_ppdb_id = $1", [id]);
+    await client.query("DELETE FROM wawancara_ppdb WHERE pendaftaran_ppdb_id = $1", [id]);
+    await client.query("DELETE FROM verifikasi_ppdb WHERE pendaftaran_ppdb_id = $1", [id]);
+    await client.query("DELETE FROM keputusan_ppdb WHERE pendaftaran_ppdb_id = $1", [id]);
     await client.query("DELETE FROM riwayat_status_ppdb WHERE pendaftaran_ppdb_id = $1", [id]);
     await client.query("DELETE FROM dokumen_pendaftaran_ppdb WHERE pendaftaran_ppdb_id = $1", [id]);
     await client.query("DELETE FROM pendaftaran_ppdb WHERE id = $1", [id]);
-    await client.query("DELETE FROM wali_siswa WHERE id = $1", [application.rows[0].wali_utama_id]);
+
+    const guardianId = application.rows[0].wali_utama_id;
+    const remainingRefs = await client.query(
+      `SELECT
+         (SELECT COUNT(*)::int FROM pendaftaran_ppdb WHERE wali_utama_id = $1) +
+         (SELECT COUNT(*)::int FROM siswa_wali WHERE wali_siswa_id = $1) AS total_refs`,
+      [guardianId],
+    );
+    if (Number(remainingRefs.rows[0]?.total_refs ?? 0) === 0) {
+      await client.query("DELETE FROM wali_siswa WHERE id = $1", [guardianId]);
+    }
     await client.query("COMMIT");
     const objectKeys = storedObjects.rows.map((row) => row.file_url as string);
     await Promise.all(objectKeys.map((objectKey) => (
