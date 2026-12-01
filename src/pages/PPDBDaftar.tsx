@@ -10,11 +10,11 @@ export default function PPDBDaftar() {
   const waves = ppdb.waves || [
     {
       id: 'gelombang-1',
-      name: 'Gelombang 1 (Early Bird & Beasiswa Yatim)',
+      name: 'Gelombang 1 (Early Bird)',
       period: '1 Januari – 30 April 2026',
       quota: 'Sisa 8 Kuota',
       status: 'CLOSED',
-      description: 'Diskon 10% Uang Pangkal & Beasiswa Khusus Yatim',
+      description: 'Diskon 10% Uang Pangkal untuk pendaftar gelombang awal',
     },
     {
       id: 'gelombang-2',

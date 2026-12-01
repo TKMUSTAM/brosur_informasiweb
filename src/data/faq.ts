@@ -56,7 +56,7 @@ export const chatIntents: ChatIntent[] = [
     strong: ['ppdb', 'mendaftar', 'daftar sekolah', 'daftar tk', 'daftar kb', 'daftar tpa'],
     keywords: ['daftar', 'pendaftaran', 'formulir', 'cara daftar', 'mendaftarkan', 'registrasi', 'enrollment', 'siswa baru'],
     answer:
-      'PPDB (Penerimaan Peserta Didik Baru) Tahun Ajaran 2026/2027 telah dibuka untuk TPA, KB, TK A, dan TK B.\n\nAlurnya mudah: isi formulir online → verifikasi data → observasi/wawancara → pengumuman → daftar ulang. Anak yatim/piatu mendapatkan beasiswa gratis biaya pendidikan.',
+      'PPDB (Penerimaan Peserta Didik Baru) Tahun Ajaran 2026/2027 telah dibuka untuk TPA, KB, TK A, dan TK B.\n\nAlurnya mudah: isi formulir online -> verifikasi data -> observasi ramah anak -> pengumuman -> daftar ulang.',
     links: [
       { label: 'Isi Formulir PPDB', href: '/ppdb/daftar' },
       { label: 'Lihat Alur PPDB', href: '/ppdb' },
@@ -68,7 +68,7 @@ export const chatIntents: ChatIntent[] = [
     strong: ['syarat pendaftaran', 'persyaratan pendaftaran', 'syarat', 'persyaratan', 'berkas', 'dokumen'],
     keywords: ['pendaftaran', 'kk', 'akta', 'akta kelahiran', 'kartu keluarga', 'foto anak', 'pas foto', 'kelengkapan'],
     answer:
-      'Persyaratan pendaftaran PPDB cukup sederhana:\n\n1. Fotokopi Kartu Keluarga\n2. Fotokopi Akta Kelahiran\n3. Pas foto anak 3×4 (2 lembar)\n4. Mengisi formulir pendaftaran\n\nUntuk anak yatim/piatu, cukup tunjukkan surat keterangan dari kelurahan untuk beasiswa gratis.',
+      'Persyaratan pendaftaran PPDB cukup sederhana:\n\n1. Fotokopi Kartu Keluarga\n2. Fotokopi Akta Kelahiran\n3. Fotokopi KTP Orang Tua / Wali\n4. Pas foto anak 3x4 (2 lembar)\n5. Mengisi formulir pendaftaran online.',
     links: [{ label: 'Detail Persyaratan', href: '/ppdb' }],
   },
   {
@@ -76,7 +76,7 @@ export const chatIntents: ChatIntent[] = [
     strong: ['batas pendaftaran', 'jadwal pendaftaran', 'gelombang'],
     keywords: ['kapan', 'tanggal', 'jadwal', 'ditutup', 'dibuka', 'ppdb', 'pendaftaran', 'buka pendaftaran', 'tenggat', 'deadline', 'tahun ajaran'],
     answer:
-      'Jadwal penting PPDB 2026/2027:\n\n• Gelombang 1: 1 Juni – 15 Juli 2026 (pengumuman 20 Juli)\n• Gelombang 2: 16 Juli – 31 Agustus 2026 (pengumuman 5 September)\n• Daftar ulang: 7 – 19 September 2026\n• Tahun ajaran baru: 14 Juli 2026\n\nKuota terbatas setiap gelombang, sebaiknya segera mendaftar.',
+      'Jadwal penting PPDB 2026/2027:\n\n• Gelombang 1 (Early Bird): 1 Januari – 30 April 2026\n• Gelombang 2 (Reguler): 1 Mei – 10 Juli 2026\n• MPLS / Tahun ajaran baru: Juli 2026\n\nKuota terbatas setiap gelombang, sebaiknya segera mendaftar.',
     links: [{ label: 'Jadwal Lengkap PPDB', href: '/ppdb' }],
   },
   {
@@ -84,17 +84,9 @@ export const chatIntents: ChatIntent[] = [
     strong: ['biaya', 'spp', 'uang pangkal', 'biaya pendidikan'],
     keywords: ['harga', 'tarif', 'bayar', 'pembayaran', 'cicilan', 'murah', 'berapa'],
     answer:
-      'Biaya pendidikan di Yayasan Mustam dirancang ringan dan dapat dicicil. Rincian lengkap biaya (pendaftaran, SPP, dan kegiatan) dapat dilihat di sekretariat atau ditanyakan langsung ke admin kami.\n\nCatatan: anak yatim/piatu dibebaskan dari biaya pendidikan, dan tersedia keringanan bagi keluarga dhuafa.',
-    links: [{ label: 'Hubungi Admin', href: '/kontak' }],
-    suggestions: ['Apa saja syarat pendaftarannya?', 'Apakah ada beasiswa untuk anak yatim?'],
-  },
-  {
-    id: 'ppdb_beasiswa',
-    strong: ['beasiswa', 'bebas biaya', 'gratis biaya'],
-    keywords: ['anak yatim', 'yatim', 'piatu', 'keringanan', 'dhuafa', 'subsidi', 'diskon'],
-    answer:
-      'Ya, kami menyediakan beasiswa untuk anak yatim/piatu: seluruh biaya pendidikan ditanggung yayasan. Anak dari keluarga dhuafa juga dapat mengajukan keringanan biaya.\n\nCukup lampirkan surat keterangan dari kelurahan atau lembaga terkait saat pendaftaran.',
-    links: [{ label: 'Program Yatim', href: '/yatim' }],
+      'Biaya pendidikan di TK Islam Al-Mustam disampaikan secara transparan dan uang pangkal dapat dicicil hingga 3 kali. Rincian lengkap pendaftaran, seragam, buku sentra, dan SPP bulanan tersedia di halaman PPDB.',
+    links: [{ label: 'Lihat Rincian Biaya', href: '/ppdb#biaya' }],
+    suggestions: ['Apa saja syarat pendaftarannya?', 'Apa saja program pendidikannya?'],
   },
 
   // ===== PROGRAM =====
@@ -170,91 +162,24 @@ export const chatIntents: ChatIntent[] = [
     links: [{ label: 'Lihat Fasilitas', href: '/fasilitas' }],
   },
 
-  // ===== YATIM & DONASI =====
-  {
-    id: 'yatim',
-    strong: ['anak yatim', 'yatim piatu', 'program yatim'],
-    keywords: ['yatim', 'piatu', 'pembinaan', 'santunan'],
-    answer:
-      'Program Yatim Piatu mencakup bantuan pendidikan dan kegiatan pembinaan sesuai hasil verifikasi serta ketersediaan dana program. Informasi penerima dan bentuk bantuan dikonfirmasi oleh pengelola pada setiap periode.',
-    links: [
-      { label: 'Program Yatim', href: '/yatim' },
-      { label: 'Jadi Orang Tua Asuh', href: '/yatim/orangtua-asuh' },
-    ],
-    suggestions: ['Bagaimana cara berdonasi?', 'Bagaimana cara jadi orang tua asuh?', 'Di mana laporan transparansi dana?'],
-  },
-  {
-    id: 'donasi',
-    strong: ['donasi', 'berdonasi', 'donatur'],
-    keywords: ['sedekah', 'infaq', 'zakat', 'wakaf', 'sumbangan', 'amal', 'santunan dana', 'transfer'],
-    answer:
-      'Terima kasih atas niat baik Anda! Donasi dapat disalurkan melalui form donasi online atau transfer manual ke rekening yayasan (BSI a.n. Yayasan Mustam).\n\nPilihan program: Pendidikan Yatim, Beasiswa, Makanan Anak, Fasilitas Sekolah, atau Bebas. Setiap donasi tercatat dan dilaporkan secara transparan.',
-    links: [
-      { label: 'Donasi Sekarang', href: '/yatim/donasi' },
-      { label: 'Lihat Transparansi', href: '/yatim/transparansi' },
-    ],
-    suggestions: ['Program donasi apa saja yang tersedia?', 'Bagaimana cara jadi orang tua asuh?'],
-  },
-  {
-    id: 'orangtua_asuh',
-    strong: ['orang tua asuh', 'wali asuh', 'orangtua asuh'],
-    keywords: ['asuh', 'mengasuh', 'dukung anak'],
-    answer:
-      'Program Orang Tua Asuh memungkinkan Anda mendukung seorang anak yatim secara berkelanjutan. Anda akan menerima laporan perkembangan setiap semester, kabar kegiatan anak, sertifikat wali asuh, dan doa anak-anak.\n\nCaranya: pilih anak → kesepakatan → mulai dukungan → pantau perkembangan.',
-    links: [{ label: 'Detail Orang Tua Asuh', href: '/yatim/orangtua-asuh' }],
-  },
-  {
-    id: 'transparansi',
-    strong: ['transparansi', 'laporan dana', 'laporan keuangan'],
-    keywords: ['laporan', 'keuangan', 'penyaluran', 'dana', 'rekap', 'rincian'],
-    answer:
-      'Kami berkomitmen transparan: laporan donasi per tahun (2024–2026) dapat dilihat publik, termasuk donasi terkumpul, dana tersalurkan, penerima manfaat, dan rincian distribusi per program serta per bulan.',
-    links: [{ label: 'Lihat Laporan Transparansi', href: '/yatim/transparansi' }],
-  },
-
-  // ===== KONTEN ISLAMI =====
-  {
-    id: 'jadwal_sholat',
-    strong: ['jadwal sholat', 'waktu sholat'],
-    keywords: ['sholat', 'shalat', 'subuh', 'dzuhur', 'ashar', 'maghrib', 'isya', 'adzan', 'imsak'],
-    answer:
-      'Jadwal sholat di website kami dihitung otomatis berdasarkan lokasi Anda (metode Kemenag: Subuh 20°, Isya 18°). Anda juga dapat melihat jadwal lengkap beserta waktu imsak dan terbit matahari.',
-    links: [{ label: 'Jadwal Sholat Hari Ini', href: '/jadwal-sholat' }],
-  },
-  {
-    id: 'doa',
-    strong: ['doa harian', 'kumpulan doa'],
-    keywords: ['doa', 'artinya', 'latin', 'hafalan doa'],
-    answer:
-      'Kami menyediakan kumpulan doa harian lengkap dengan tulisan Arab, latin, dan artinya, mulai dari doa sebelum belajar, sebelum makan, sebelum tidur, hingga doa untuk kedua orang tua.',
-    links: [{ label: 'Kumpulan Doa Harian', href: '/doa' }],
-  },
-  {
-    id: 'konten_islami',
-    keywords: ['artikel', 'parenting', 'kajian', 'konten islami', 'nasehat'],
-    answer:
-      'Di halaman Konten Islami tersedia doa harian, jadwal sholat, dan artikel parenting Islami seperti membiasakan anak mengucap salam dan mengenalkan masjid sejak dini.',
-    links: [{ label: 'Jelajahi Konten Islami', href: '/konten-islami' }],
-  },
-
   // ===== PROFIL & KONTAK =====
   {
     id: 'profil',
     strong: ['tentang yayasan', 'profil yayasan', 'tentang kami', 'visi misi', 'sejarah'],
     keywords: ['profil', 'sejarah', 'visi', 'misi', 'filosofi', 'didirikan', 'berdiri'],
     answer:
-      'Yayasan Mustam adalah yayasan pendidikan Islam yang menaungi TPA, KB, TK A, TK B, serta program pendidikan dan pembinaan yatim piatu. Berdiri sejak 2016, kami berkomitmen "Menebar Ilmu, Menumbuhkan Akhlak" dengan tiga pilar: Adab, Akhlak, dan Aqidah.',
+      'TK Islam Al-Mustam adalah lembaga pendidikan anak usia dini yang menaungi TPA, KB, TK A, dan TK B. Berdiri sejak 2016, kami berkomitmen membentuk generasi Qur’ani yang beradab dan cerdas holistik.',
     links: [
-      { label: 'Profil Yayasan', href: '/profil' },
+      { label: 'Profil Sekolah', href: '/profil' },
       { label: 'Visi & Misi', href: '/visi-misi' },
     ],
   },
   {
     id: 'lokasi',
     strong: ['alamat', 'lokasi', 'di mana', 'dimana'],
-    keywords: ['maps', 'gedung', 'alamat sekolah', 'petunjuk', 'arah'],
+    keywords: ['maps', 'gedung', 'alamat sekolah', 'petunjuk', 'arah', 'bekasi', 'setu', 'cijengkol'],
     answer:
-      'Yayasan Mustam berlokasi di Jl. Pendidikan Islam No. 17, Kel. Melati Putih, Kec. Cendana, Kota Nusantara. Anda dapat melihat peta lokasi dan arah kunjungan di halaman kontak.',
+      'KB & TK Internasional Al Mustam berlokasi di Jl. Sengon Raya No. 73B, Kampung Lubang Buaya, Desa Cijengkol, Kecamatan Setu, Kabupaten Bekasi 17320. Anda dapat melihat peta lokasi di halaman kontak.',
     links: [{ label: 'Lihat Peta Lokasi', href: '/kontak' }],
   },
   {
@@ -274,20 +199,13 @@ export const chatIntents: ChatIntent[] = [
     links: [{ label: 'Hubungi Kami', href: '/kontak' }],
   },
 
-  // ===== BERITA & LAINNYA =====
-  {
-    id: 'berita',
-    keywords: ['berita', 'kegiatan', 'acara', 'event', 'agenda', 'pengumuman'],
-    answer:
-      'Kabar terbaru Yayasan Mustam dapat Anda ikuti di halaman Berita & Kegiatan, termasuk kegiatan pembelajaran, kajian, PHBI, dan penyaluran bantuan.',
-    links: [{ label: 'Berita & Kegiatan', href: '/berita' }],
-  },
+  // ===== KEGIATAN MURID =====
   {
     id: 'galeri',
-    keywords: ['galeri', 'foto', 'dokumentasi', 'video'],
+    keywords: ['galeri', 'foto', 'dokumentasi', 'video', 'kegiatan', 'acara', 'aktivitas'],
     answer:
-      'Dokumentasi kegiatan belajar, murojaah, PHBI, sosial, dan outing dapat dilihat di galeri kami. Foto-foto tersusun rapi dan dapat difilter per kategori.',
-    links: [{ label: 'Buka Galeri', href: '/galeri' }],
+      'Dokumentasi foto kegiatan belajar sentra, murojaah, PHBI, sosial, dan outing murid dapat dilihat di halaman Kegiatan Murid. Foto-foto tersusun rapi dan dapat difilter per kategori.',
+    links: [{ label: 'Lihat Foto Kegiatan Murid', href: '/galeri' }],
   },
 ]
 
@@ -295,8 +213,8 @@ export const chatIntents: ChatIntent[] = [
 export const quickReplies = [
   'Bagaimana cara mendaftar PPDB?',
   'Apa saja program pendidikannya?',
-  'Berapa rincian biaya pendidikannya?',
-  'Apa saja kurikulum 5 sentra?',
-  'Bagaimana jalur beasiswa yatim?',
-  'Di mana lokasi kampus yayasan?',
+  'Apa saja kurikulum & proyek P5?',
+  'Apa saja ekstrakurikuler & pembiasaannya?',
+  'Apa saja fasilitas sekolah?',
+  'Di mana lokasi sekolah?',
 ]

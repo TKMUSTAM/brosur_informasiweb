@@ -1,9 +1,6 @@
-import { Check } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
 import SectionHeading from '../components/SectionHeading'
 import Reveal from '../components/Reveal'
-import CTASection from '../components/CTASection'
-import { ButtonLink } from '../components/Buttons'
 import { useSEO } from '../hooks/useSEO'
 import { useCMS } from '../hooks/useCMS'
 
@@ -11,17 +8,17 @@ export default function Profil() {
   const { data } = useCMS()
   const site = data.site
   const profile = data.pageContent.profile || {
-    title: 'Pendidikan Islam Unggulan Berakar Karakter Qur’ani',
-    description: `${site.name} berdiri dengan tekad melahirkan generasi muslim cilik yang beradab, mencintai Al-Qur'an, mandiri, dan berwawasan luas.`,
-    aboutParagraph1: `${site.name} didirikan sejak tahun ${site.foundedYear} dengan niat tulus menghadirkan lingkungan belajar anak usia dini yang sehat, hangat, dan berstandar nasional. Kami menaungi program Kelompok Bermain (KB), Taman Kanak-kanak (TK A & TK B), TPA Tahfidz Cilik, serta program beasiswa yatim piatu.`,
-    aboutParagraph2: 'Kami meyakini bahwa pondasi keberhasilan masa depan anak berakar pada adab dan kematangan emosi di usia emas (golden age). Oleh karena itu, kurikulum kami memadukan Kurikulum Merdeka dengan metode sentra (BCCT) dan 7 Pilar Karakter Islami, memastikan setiap potensi fitrah anak distimulasi secara optimal tanpa paksaan.',
+    title: 'Sekolah Ramah Anak, Berakhlak Mulia & Berjiwa Pancasila',
+    description: `${site.name} berada di bawah naungan ${site.legalName}, Desa Cijengkol, Kecamatan Setu, Kabupaten Bekasi.`,
+    aboutParagraph1: `${site.name} beralamat di Jl. Sengon Raya No. 73B, Kampung Lubang Buaya, Desa Cijengkol, Kecamatan Setu, Kabupaten Bekasi. Berada di lingkungan perumahan yang rindang, aman dari banjir, serta dilengkapi halaman bermain seluas 300 m² dan 5 ruang kelas nyaman.`,
+    aboutParagraph2: 'Kami menerapkan Kurikulum Merdeka PAUD Fase Fondasi yang memadukan pembiasaan BTQ & Juz ’Amma, literasi-numerasi harian 30 menit, pendekatan STEAM, Proyek P5, serta ekstrakurikuler Menyanyi dan Menari.',
     image: '/images/content/hero-school.jpg',
-    imageAlt: 'Gedung TK Islam Al-Mustam',
+    imageAlt: 'Lingkungan belajar KB & TK Internasional Al Mustam',
   }
 
   useSEO({
-    title: `Tentang Kami | ${site.name}`,
-    description: `Mengenal ${site.name}: Lembaga pendidikan Islam Terakreditasi A yang menaungi KB, TK A, TK B, TPA Tahfidz dan pembinaan yatim dhuafa.`,
+    title: `Tentang Sekolah | ${site.name}`,
+    description: `Mengenal ${site.name} (${site.legalName}), Kec. Setu, Kab. Bekasi: Kurikulum Merdeka PAUD, BTQ & Juz ’Amma, STEAM, dan Proyek P5.`,
     path: '/profil',
   })
 
@@ -30,111 +27,65 @@ export default function Profil() {
       <PageHeader
         title={profile.title}
         description={profile.description}
-        crumbs={[{ label: 'Profil Yayasan' }]}
+        crumbs={[{ label: 'Profil Sekolah' }]}
       />
 
-      {/* ===== TENTANG YAYASAN ===== */}
-      <section className="px-4 py-16 sm:px-6 sm:py-20">
-        <div className="mx-auto max-w-[1440px]">
-          <div className="grid items-center gap-12 lg:grid-cols-2">
-            
-            {/* Foto Dokumentasi Nyata Kampus */}
-            <Reveal className="overflow-hidden rounded-3xl border border-primary/10 bg-white p-3 shadow-lift">
+      {/* ===== TENTANG SEKOLAH ===== */}
+      <section className="px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        <div className="mx-auto max-w-7xl">
+          <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
+            <Reveal className="overflow-hidden rounded-2xl bg-cream">
               <img
                 src={profile.image}
-                alt={profile.imageAlt || 'Gedung TK Islam Al-Mustam'}
+                alt={profile.imageAlt || 'Lingkungan belajar KB & TK Internasional Al Mustam'}
                 width="720"
                 height="540"
-                className="aspect-[4/3] w-full rounded-2xl object-cover"
+                className="aspect-[4/3] w-full object-cover"
               />
             </Reveal>
 
-            {/* Narasi Sejarah & Nilai */}
-            <Reveal delay={100} className="space-y-6">
+            <Reveal delay={80} className="space-y-4">
               <SectionHeading
                 align="left"
-                eyebrow="Sejarah &amp; Dedikasi"
-                title="Membangun Fitrah Anak Sejak Usia Dini"
+                eyebrow="Profil Lembaga"
+                title="Tentang KB &amp; TK Internasional Al Mustam"
               />
-              <div className="space-y-4 text-sm leading-relaxed text-ink-soft sm:text-base">
+              <div className="space-y-3.5 text-sm leading-relaxed text-ink-soft sm:text-base">
                 <p>{profile.aboutParagraph1}</p>
                 <p>{profile.aboutParagraph2}</p>
               </div>
-
-              {/* Keunggulan Inti */}
-              <div className="grid gap-2.5 sm:grid-cols-2">
-                <div className="flex items-center gap-2 text-xs font-bold text-primary sm:text-sm">
-                  <Check className="h-4 w-4 text-primary shrink-0" />
-                  <span>Kapasitas kelas tercantum per program</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs font-bold text-primary sm:text-sm">
-                  <Check className="h-4 w-4 text-primary shrink-0" />
-                  <span>Pembelajaran Al-Qur’an bertahap</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs font-bold text-primary sm:text-sm">
-                  <Check className="h-4 w-4 text-primary shrink-0" />
-                  <span>Informasi fasilitas dapat diperiksa langsung</span>
-                </div>
-                <div className="flex items-center gap-2 text-xs font-bold text-primary sm:text-sm">
-                  <Check className="h-4 w-4 text-primary shrink-0" />
-                  <span>Jalur pengajuan bantuan pendidikan</span>
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <ButtonLink to="/ppdb/daftar" variant="primary" size="lg" withArrow>
-                  Pendaftaran Murid Baru
-                </ButtonLink>
-              </div>
             </Reveal>
           </div>
         </div>
       </section>
 
-      {/* ===== IDENTITAS SINGKAT ===== */}
-      <section className="border-t border-primary/10 bg-cream px-4 py-16 sm:px-6 sm:py-20">
-        <div className="mx-auto max-w-[1440px]">
-          <SectionHeading
-            align="center"
-            eyebrow="Landasan Operasional"
-            title="Karakteristik &amp; Komitmen Pelayanan"
-            subtitle="Prinsip tata kelola dan pendidikan yang diterapkan secara konsisten dalam operasional harian sekolah."
-            className="mb-14"
-          />
-
-          <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-3xl border border-primary/10 bg-white p-6 shadow-soft">
-              <p className="font-heading text-3xl font-extrabold text-gold-dark">{site.foundedYear}</p>
-              <h3 className="mt-2 font-heading text-base font-extrabold text-primary">Tahun Berdiri</h3>
-              <p className="mt-1.5 text-xs text-ink-soft">Konsisten melayani pendidikan anak usia dini dengan dasar nilai Islam.</p>
+      {/* ===== RINGKASAN SEKOLAH ===== */}
+      <section className="bg-cream px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        <div className="mx-auto max-w-7xl">
+          <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl bg-white p-6">
+              <p className="font-heading text-2xl font-extrabold text-gold-dark sm:text-3xl">500 m²</p>
+              <h3 className="mt-2 font-heading text-base font-extrabold text-primary">Area Sekolah</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">Gedung 200 m² dan halaman bermain 300 m² di lingkungan rindang serta bebas banjir.</p>
             </div>
-            <div className="rounded-3xl border border-primary/10 bg-white p-6 shadow-soft">
-              <p className="font-heading text-3xl font-extrabold text-primary">{site.accreditation}</p>
-              <h3 className="mt-2 font-heading text-base font-extrabold text-primary">Akreditasi</h3>
-              <p className="mt-1.5 text-xs text-ink-soft">Pengakuan standar kelayakan penyelenggaraan PAUD dari BAN PDM.</p>
+            <div className="rounded-2xl bg-white p-6">
+              <p className="font-heading text-2xl font-extrabold text-primary sm:text-3xl">100% S1</p>
+              <h3 className="mt-2 font-heading text-base font-extrabold text-primary">Tenaga Pendidik</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">Kepala Sekolah dan 7 Guru Kelas (A1–A3, B1–B4) seluruhnya berpendidikan S1.</p>
             </div>
-            <div className="rounded-3xl border border-primary/10 bg-white p-6 shadow-soft">
-              <p className="font-heading text-3xl font-extrabold text-gold-dark">1:15</p>
-              <h3 className="mt-2 font-heading text-base font-extrabold text-primary">Rasio Guru &amp; Anak</h3>
-              <p className="mt-1.5 text-xs text-ink-soft">Pendampingan optimal dengan kapasitas kelas terbatas per jenjang.</p>
+            <div className="rounded-2xl bg-white p-6">
+              <p className="font-heading text-2xl font-extrabold text-gold-dark sm:text-3xl">30 Menit</p>
+              <h3 className="mt-2 font-heading text-base font-extrabold text-primary">Pembiasaan Harian</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">Literasi, numerasi harian, serta BTQ &amp; hafalan Juz ’Amma setiap Senin–Kamis.</p>
             </div>
-            <div className="rounded-3xl border border-primary/10 bg-white p-6 shadow-soft">
-              <p className="font-heading text-3xl font-extrabold text-primary">100%</p>
-              <h3 className="mt-2 font-heading text-base font-extrabold text-primary">Beasiswa Yatim</h3>
-              <p className="mt-1.5 text-xs text-ink-soft">Didanai langsung dari amanah infak dan sedekah yayasan.</p>
+            <div className="rounded-2xl bg-white p-6">
+              <p className="font-heading text-2xl font-extrabold text-primary sm:text-3xl">2 Proyek</p>
+              <h3 className="mt-2 font-heading text-base font-extrabold text-primary">P5 &amp; Ekskul</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">Proyek Berbhineka Tetap Satu, Chef Cilik, serta ekstrakurikuler Menyanyi dan Menari.</p>
             </div>
           </div>
         </div>
       </section>
-
-      <CTASection
-        title={<>Kenali Lingkungan Belajar Kami Secara Langsung</>}
-        description="Jadwalkan kunjungan sekolah untuk melihat fasilitas, suasana sentra, dan berkonsultasi langsung dengan ustadzah."
-        primaryLabel="Jadwalkan Kunjungan"
-        primaryTo="/kontak"
-        secondaryLabel="Daftar PPDB Online"
-        secondaryTo="/ppdb/daftar"
-      />
     </>
   )
 }

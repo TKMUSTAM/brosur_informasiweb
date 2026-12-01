@@ -16,7 +16,7 @@ type FormState = {
   alamat: string
   asalSekolah: string
   program: string
-  jalur: 'Reguler' | 'Beasiswa Yatim & Dhuafa'
+  jalur: 'Reguler'
   // Orang tua
   namaAyah: string
   namaIbu: string
@@ -340,7 +340,7 @@ export default function PPDBForm() {
           <span className={`flex h-8 w-8 items-center justify-center rounded-xl text-xs font-bold ${step >= 3 ? 'bg-primary text-white' : 'bg-cream text-ink-mute'}`}>
             3
           </span>
-          <span className="hidden text-xs font-extrabold text-primary sm:inline">Jalur &amp; Konfirmasi</span>
+          <span className="hidden text-xs font-extrabold text-primary sm:inline">Konfirmasi Data</span>
         </div>
       </div>
 
@@ -664,60 +664,17 @@ export default function PPDBForm() {
               <FileCheck className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="font-heading text-lg font-extrabold text-primary">Langkah 3: Pilihan Jalur Pendaftaran</h2>
-              <p className="text-xs text-ink-mute">Pilih skema pendaftaran dan periksa ringkasan data</p>
+              <h2 className="font-heading text-lg font-extrabold text-primary">Langkah 3: Konfirmasi Pendaftaran</h2>
+              <p className="text-xs text-ink-mute">Periksa kembali ringkasan data calon siswa sebelum mengirim formulir</p>
             </div>
           </div>
 
-          {/* Pilihan Jalur dengan Radio Input Aksesibel */}
-          <fieldset className="space-y-2">
-            <legend className={labelCls}>Skema Jalur Masuk *</legend>
-            <div className="grid gap-3 sm:grid-cols-2">
-              <label
-                className={`cursor-pointer rounded-2xl border-2 p-5 transition-all ${
-                  form.jalur === 'Reguler' ? 'border-primary bg-softgreen/50 shadow-soft' : 'border-primary/10 bg-cream'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-heading text-base font-extrabold text-primary">Jalur Reguler</span>
-                  <input
-                    type="radio"
-                    name="jalurPendaftaran"
-                    value="Reguler"
-                    checked={form.jalur === 'Reguler'}
-                    onChange={() => setForm((f) => ({ ...f, jalur: 'Reguler' }))}
-                    className="h-4 w-4 accent-primary"
-                  />
-                </div>
-                <p className="mt-2 text-xs text-ink-soft">
-                  Pendaftaran umum dengan kemudahan skema cicilan infaq gedung 3x.
-                </p>
-              </label>
-
-              <label
-                className={`cursor-pointer rounded-2xl border-2 p-5 transition-all ${
-                  form.jalur === 'Beasiswa Yatim & Dhuafa'
-                    ? 'border-warmred bg-softred/40 shadow-soft'
-                    : 'border-primary/10 bg-cream'
-                }`}
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-heading text-base font-extrabold text-warmred">Beasiswa Yatim / Dhuafa</span>
-                  <input
-                    type="radio"
-                    name="jalurPendaftaran"
-                    value="Beasiswa Yatim & Dhuafa"
-                    checked={form.jalur === 'Beasiswa Yatim & Dhuafa'}
-                    onChange={() => setForm((f) => ({ ...f, jalur: 'Beasiswa Yatim & Dhuafa' }))}
-                    className="h-4 w-4 accent-warmred"
-                  />
-                </div>
-                <p className="mt-2 text-xs text-ink-soft">
-                  Cakupan bantuan ditentukan setelah dokumen pendaftar diverifikasi oleh sekretariat.
-                </p>
-              </label>
-            </div>
-          </fieldset>
+          <div className="rounded-2xl border border-primary/15 bg-softgreen/40 p-5">
+            <p className="font-heading text-sm font-extrabold text-primary">Jalur Pendaftaran Reguler</p>
+            <p className="mt-1 text-xs text-ink-soft">
+              Pendaftaran peserta didik baru dengan skema pembayaran transparan dan opsi cicilan uang pangkal hingga 3 kali.
+            </p>
+          </div>
 
           {/* Summary Box */}
           <div className="rounded-2xl border border-primary/10 bg-cream p-5">
@@ -737,7 +694,7 @@ export default function PPDBForm() {
               </div>
               <div>
                 <dt className="text-ink-mute">Jalur:</dt>
-                <dd className="font-bold text-warmred">{form.jalur}</dd>
+                <dd className="font-bold text-primary">{form.jalur}</dd>
               </div>
             </dl>
           </div>

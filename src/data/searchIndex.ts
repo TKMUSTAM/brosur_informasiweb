@@ -4,8 +4,6 @@
 // ============================================================
 
 import { programs } from './programs'
-import { news } from './news'
-import { islamicArticles, doas } from './content'
 import { navItems } from './site'
 
 export type SearchResult = {
@@ -13,22 +11,16 @@ export type SearchResult = {
   title: string
   description: string
   href: string
-  group: 'Program' | 'Berita' | 'Konten Islami' | 'Halaman'
+  group: 'Program' | 'Halaman'
   badge?: string
 }
 
-// halaman statis yang layak dicari (diambil dari navigasi + halaman penting)
 const staticPages: Omit<SearchResult, 'id'>[] = [
   { title: 'PPDB: Pendaftaran Peserta Didik Baru', description: 'Alur, jadwal, syarat, dan formulir pendaftaran 2026/2027.', href: '/ppdb', group: 'Halaman' },
   { title: 'Formulir Pendaftaran PPDB', description: 'Daftar online untuk TPA, KB, TK A, dan TK B.', href: '/ppdb/daftar', group: 'Halaman' },
-  { title: 'Program Yatim Piatu', description: 'Bantuan pendidikan dan pembinaan bagi anak yatim yang lolos verifikasi program.', href: '/yatim', group: 'Halaman' },
-  { title: 'Orang Tua Asuh', description: 'Program wali asuh untuk mendampingi masa depan murid yatim.', href: '/yatim/orangtua-asuh', group: 'Halaman' },
   { title: 'Kurikulum', description: 'Kurikulum Merdeka & muatan diniyah.', href: '/kurikulum', group: 'Halaman' },
-  { title: 'Galeri', description: 'Foto-foto kegiatan pembelajaran dan momen sekolah.', href: '/galeri', group: 'Halaman' },
-  { title: 'Jadwal Sholat', description: 'Jadwal sholat harian berdasarkan lokasi.', href: '/jadwal-sholat', group: 'Halaman' },
-  { title: 'Kontak', description: 'Alamat, WhatsApp, email, dan peta lokasi yayasan.', href: '/kontak', group: 'Halaman' },
-  { title: 'Berita & Kegiatan', description: 'Kabar terbaru dari yayasan.', href: '/berita', group: 'Halaman' },
-  { title: 'Konten Islami', description: 'Doa harian, jadwal sholat, dan artikel parenting Islami.', href: '/konten-islami', group: 'Halaman' },
+  { title: 'Foto Kegiatan Murid', description: 'Dokumentasi foto kegiatan belajar dan aktivitas murid di sekolah.', href: '/galeri', group: 'Halaman' },
+  { title: 'Kontak', description: 'Alamat, WhatsApp, email, dan peta lokasi sekolah.', href: '/kontak', group: 'Halaman' },
 ]
 
 // perkuat indeks dengan halaman turunan dari nav (profil, sejarah, dll.),
@@ -81,39 +73,6 @@ function buildIndex(): SearchResult[] {
     })
   }
 
-  for (const n of news) {
-    out.push({
-      id: `berita-${n.slug}`,
-      title: n.title,
-      description: `${n.category} • ${n.date}`,
-      href: `/berita/${n.slug}`,
-      group: 'Berita',
-      badge: n.category,
-    })
-  }
-
-  for (const a of islamicArticles) {
-    out.push({
-      id: `artikel-${a.slug}`,
-      title: a.title,
-      description: `${a.category} • ${a.readTime}`,
-      href: '/konten-islami#artikel',
-      group: 'Konten Islami',
-      badge: a.category,
-    })
-  }
-
-  for (const d of doas) {
-    out.push({
-      id: `doa-${d.slug}`,
-      title: d.title,
-      description: d.category,
-      href: '/doa',
-      group: 'Konten Islami',
-      badge: 'Doa',
-    })
-  }
-
   for (const [i, page] of staticPages.entries()) {
     out.push({ ...page, id: `page-${i}` })
   }
@@ -124,15 +83,14 @@ function buildIndex(): SearchResult[] {
 const index = buildIndex()
 
 /**
- * Cari di seluruh indeks. query kosong → daftar populer (terbatas).
+ * Cari di seluruh indeks. query kosong -> daftar program & halaman utama.
  * Skor: judul > deskripsi, dan awalan kata > substring.
  */
 export function searchAll(query: string, limit = 8): SearchResult[] {
   const q = normalize(query)
 
   if (!q) {
-    // fallback: tampilkan program + berita terbaru sebagai saran
-    return index.filter((r) => r.group !== 'Halaman').slice(0, limit)
+    return index.slice(0, limit)
   }
 
   const scored = index

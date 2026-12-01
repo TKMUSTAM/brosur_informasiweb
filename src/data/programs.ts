@@ -1,5 +1,6 @@
 // ============================================================
-// DATA PROGRAM PENDIDIKAN & KURIKULUM — TK ISLAM AL-MUSTAM
+// DATA PROGRAM PENDIDIKAN & KURIKULUM — KB & TK INTERNASIONAL AL MUSTAM
+// Berdasarkan KOSP Tahun Pelajaran 2026/2027
 // ============================================================
 
 export type Program = {
@@ -24,229 +25,259 @@ export const programs: Program[] = [
   {
     slug: 'kb',
     code: 'KB',
-    name: 'Kelompok Bermain (Playgroup)',
-    subtitle: 'Eksplorasi Sensori, Sosialisasi & Adab Mandiri',
+    name: 'Kelompok Bermain (KB)',
+    subtitle: 'Bermain Bermakna, Motorik & Pembiasaan Akhlak',
     age: '3–4 Tahun',
     ageRange: 'Usia 3–4 tahun',
     color: 'blue',
     icon: 'blocks',
     description:
-      'Langkah awal yang menyenangkan untuk si kecil. Menggunakan pendekatan belajar melalui bermain dan stimulasi sensori-motorik, melatih kemandirian, sosialisasi, toilet training, serta pembiasaan doa dan adab harian dengan kasih sayang para ustadzah.',
+      'Langkah awal pendidikan anak usia dini dengan pendekatan Merdeka Bermain. Fokus pada stimulasi motorik kasar dan halus, kemandirian diri, sosialisasi ceria, serta pengenalan doa harian dan nilai kebaikan bersama guru S1 PAUD.',
     highlights: [
-      'Stimulasi sensori-motorik & motorik halus',
-      'Toilet training & kemandirian makan sendiri',
-      'Pengenalan huruf hijaiyah & fonik interaktif',
-      'Pembiasaan doa harian, kalimat thoyyibah & adab',
-      'Sosialisasi ceria & regulasi emosi anak',
+      'Stimulasi motorik kasar, halus, dan sensori',
+      'Pembiasaan doa harian & akhlak mulia',
+      'Pengenalan warna, bentuk, dan cerita bergambar',
+      'Kemandirian dasar & regulasi emosi anak',
+      'Ekstrakurikuler Menyanyi dan Menari',
     ],
-    schedule: 'Senin–Jumat, 07.30 – 10.00 WIB',
-    capacity: '12 anak per kelas',
-    ratio: '1 : 6 (2 Guru per kelas)',
+    schedule: 'Senin–Sabtu, Sesi Pagi (07.00–10.00) / Siang (09.00–12.00)',
+    capacity: 'Rombel terkontrol',
+    ratio: 'Pendampingan Guru S1',
     image: '/images/content/prog-kb.jpg',
     objectives: [
-      'Anak mampu beradaptasi di lingkungan sekolah tanpa cemas berpisah',
-      'Anak memiliki koordinasi motorik yang matang dan rasa ingin tahu tinggi',
-      'Mengenal nilai-nilai ketauhidan dasar melalui lagu dan cerita Islami',
+      'Anak nyaman beradaptasi di lingkungan sekolah dan senang belajar',
+      'Koordinasi motorik, bahasa lisan, dan rasa ingin tahu berkembang optimal',
+      'Terbiasa menjaga kebersihan diri dan bersikap santun kepada teman serta guru',
     ],
   },
   {
     slug: 'tk-a',
-    code: 'TK A',
-    name: 'Taman Kanak-Kanak A',
-    subtitle: 'Fondasi Karakter, Tahfidz & Literasi Dasar',
+    code: 'Kelompok A',
+    name: 'Kelompok A (TK A)',
+    subtitle: 'Kurikulum Merdeka Fase Fondasi, BTQ & STEAM',
     age: '4–5 Tahun',
     ageRange: 'Usia 4–5 tahun',
     color: 'gold',
     icon: 'pencil',
     description:
-      'Mengembangkan kecerdasan majemuk anak melalui Kurikulum Merdeka yang terintegrasi dengan nilai-nilai Qur’ani. Anak aktif belajar dalam 5 sentra tematik, tahfidz juz 30 metode Tilawati, hafalan hadits pendek, dan calistung sensori tanpa paksaan.',
+      'Pembelajaran berdiferensiasi sesuai kesiapan dan minat anak. Memadukan BTQ serta hafalan Juz ’Amma, penguatan literasi dan numerasi harian 30 menit, eksperimen STEAM sederhana, dan proyek P5 Profil Pelajar Pancasila.',
     highlights: [
-      'Tahfidz Juz 30 (Target: An-Naas s.d Al-Fiil)',
-      'Sentra Imtaq, Sentra Balok, & Sentra Bahan Alam',
-      'Praktik wudhu & sholat dhuha berjamaah',
-      'Calistung menyenangkan dengan media konkret',
-      'Pengenalan kosakata bilingual (Arab & Inggris sehari-hari)',
+      'BTQ, hafalan doa sehari-hari & Juz ’Amma (Senin–Kamis)',
+      'Pendampingan Literasi & Numerasi 30 menit setiap hari',
+      'Pembelajaran STEAM & media konten digital aman',
+      '2 Proyek P5 tahunan (Berbhineka Tetap Satu & Chef Cilik)',
+      'Ekstrakurikuler Menyanyi (Senin) & Menari (Selasa)',
     ],
-    schedule: 'Senin–Jumat, 07.30 – 11.00 WIB',
-    capacity: '14 anak per kelas',
-    ratio: '1 : 7',
+    schedule: 'Senin–Sabtu, Sesi Pagi (07.00–10.00) / Siang (09.00–12.00)',
+    capacity: '3 Rombel (A1, A2, A3)',
+    ratio: 'Guru Kelas S1',
     image: '/images/content/prog-tk-a.jpg',
     objectives: [
-      'Menguasai bacaan doa harian dan surat pendek dengan makhraj tepat',
-      'Mampu mengekspresikan ide, bercerita, dan berhitung logis sederhana',
-      'Tumbuh percaya diri, peduli pada teman, dan disiplin antre',
+      'Mengenal nilai agama, praktik ibadah dasar, dan akhlak mulia',
+      'Menunjukkan minat pramembaca, pramenulis, dan berhitung konkret',
+      'Mampu berkolaborasi dalam kelompok dan menghargai keberagaman budaya',
     ],
   },
   {
     slug: 'tk-b',
-    code: 'TK B',
-    name: 'Taman Kanak-Kanak B',
-    subtitle: 'Kesiapan Matang Memasuki Sekolah Dasar (SD Unggulan)',
+    code: 'Kelompok B',
+    name: 'Kelompok B (Persiapan SD)',
+    subtitle: 'Kematangan Literasi, Numerasi, Kemandirian & Kesiapan SD',
     age: '5–6 Tahun',
     ageRange: 'Usia 5–6 tahun',
-    color: 'red',
+    color: 'green',
     icon: 'star',
     description:
-      'Program pemantapan holistik yang mempersiapkan anak memasuki jenjang SD/MI unggulan. Memperkuat kemampuan literasi-numerasi kritis, ketangkasan motorik, kepemimpinan cilik, kemandirian penuh, serta target hafalan surat pendek dan hadits pilihan yang lebih luas.',
+      'Program pemantapan Fase Fondasi untuk menyiapkan transisi matang ke jenjang Sekolah Dasar. Memperkuat kemampuan berpikir kritis, kreatif, problem solving, kemandirian penuh, BTQ & hafalan Juz ’Amma, serta kesiapan belajar SD.',
     highlights: [
-      'Kesiapan literasi membaca lancar & numerasi logis',
-      'Tahfidz lanjutan Juz 30 (Target s.d An-Naba’ bagian awal)',
-      'Gerakan dan bacaan sholat fardhu secara mandiri',
-      'Proyek kolaborasi sains cilik & eksplorasi alam',
-      'Simulasi transisi dan adaptasi psikologis ke jenjang SD',
+      'Pemantapan kesiapan membaca, menulis & numerasi logis',
+      'Model belajar Problem, Project, Cooperative & Discovery Learning',
+      'Penguatan BTQ, doa harian, dan Juz ’Amma',
+      'Pembiasaan Bank Sampah, Jumat Bersih & Jumat Sehat',
+      'Asesmen ramah anak (catatan anekdot, hasil karya & foto berseri)',
     ],
-    schedule: 'Senin–Jumat, 07.30 – 11.30 WIB',
-    capacity: '14 anak per kelas',
-    ratio: '1 : 7',
+    schedule: 'Senin–Sabtu, Sesi Pagi (07.00–10.00) / Siang (09.00–12.00)',
+    capacity: '4 Rombel (B1, B2, B3, B4)',
+    ratio: 'Guru Kelas S1',
     image: '/images/content/prog-tk-b.jpg',
     objectives: [
-      'Pendampingan kesiapan sekolah dasar sesuai tahap perkembangan setiap anak',
-      'Memiliki adab Islami yang kokoh kepada guru, orang tua, dan sesama',
-      'Mampu menyelesaikan masalah sederhana dan bekerja sama dalam tim',
-    ],
-  },
-  {
-    slug: 'tpa',
-    code: 'TPA',
-    name: 'TPA & Tahfidz Cilik Al-Mustam',
-    subtitle: 'Bimbingan Tilawah, Tartil & Karakter Murid',
-    age: '4–12 Tahun',
-    ageRange: 'Usia 4–12 tahun',
-    color: 'green',
-    icon: 'quran',
-    description:
-      'Program sore untuk pembinaan baca-tulis Al-Qur’an dengan metode Tilawati/Ummi berstandar. Dibimbing oleh ustadz dan ustadzah hafidz/hafidzah bersertifikat dengan suasana belajar yang menyenangkan, menanamkan kecintaan mendalam pada kalamullah sejak dini.',
-    highlights: [
-      'Metode Tilawati berjenjang dari jilid 1 hingga Al-Qur’an tartil',
-      'Bimbingan tahsin makharijul huruf & hukum tajwid',
-      'Pendampingan setoran hafalan secara bertahap',
-      'Kisah teladan 25 Nabi dan Sahabat Rasulullah SAW',
-      'Laporan perkembangan muraja’ah berkala untuk orang tua',
-    ],
-    schedule: 'Senin–Kamis, 15.30 – 17.15 WIB',
-    capacity: '15 murid per kelas',
-    ratio: '1 : 8',
-    image: '/images/content/prog-tpa.jpg',
-    objectives: [
-      'Murid mampu membaca Al-Qur’an dengan tartil, fasih, dan tartil',
-      'Mencetak generasi pecinta Al-Qur’an yang berakhlak karimah',
-      'Hafal juz 30 serta doa dan dzikir harian mustajab',
+      'Siap memasuki jenjang Sekolah Dasar (SD) secara akademik dan emosional',
+      'Mampu bernalar kritis, menyampaikan gagasan, dan memecahkan masalah sederhana',
+      'Memiliki karakter berakhlak mulia, mandiri, kreatif, dan cinta tanah air',
     ],
   },
 ]
 
 // ============================================================
-// 5 SENTRA PEMBELAJARAN (BCCT - BEYOND CENTERS AND CIRCLE TIME)
+// 4 TEMA INTRAKURIKULER (TABEL 1.2 & 1.3 KOSP 2026/2027)
 // ============================================================
+export const learningThemes = [
+  {
+    id: 'cinta-indonesia',
+    semester: 'Semester 1',
+    title: 'Aku Cinta Indonesia',
+    desc: 'Mengenal diri, keluarga, hewan Indonesia, perayaan HUT RI, dan keragaman budaya.',
+  },
+  {
+    id: 'sayang-bumi',
+    semester: 'Semester 1',
+    title: 'Aku Sayang Bumi',
+    desc: 'Berkebun, memilah sampah daur ulang, eksperimen air-udara-api, dan mengenal alam.',
+  },
+  {
+    id: 'bermain-kerjasama',
+    semester: 'Semester 2',
+    title: 'Bermain & Bekerja Sama',
+    desc: 'Mengenal transportasi darat-air-udara, alam semesta, rekreasi, dan dunia binatang.',
+  },
+  {
+    id: 'imajinasiku',
+    semester: 'Semester 2',
+    title: 'Imajinasiku',
+    desc: 'Mengamati cuaca serta mengenal aneka profesi cita-cita: TNI-Polri, Koki, Pilot, dan Guru.',
+  },
+]
+
+// ============================================================
+// 2 PROYEK P5 & 4 MODEL PEMBELAJARAN (TABEL 2.9, 2.10 & BAB III)
+// ============================================================
+export const p5Projects = [
+  {
+    id: 'p5-sem1',
+    badge: 'Semester 1 · Desember',
+    name: 'Berbhineka Tetap Satu',
+    desc: 'Mengenal rumah adat, lagu daerah, dan kolase budaya, ditutup pawai serta peragaan busana adat.',
+  },
+  {
+    id: 'p5-sem2',
+    badge: 'Semester 2 · Mei–Juni',
+    name: 'Chef / Koki Cilik',
+    desc: 'Mengenal buah nusantara dan berkunjung ke kebun buah, ditutup praktik cooking class sate buah.',
+  },
+]
+
+export const learningModels = [
+  'Problem Based Learning',
+  'Project Based Learning',
+  'Cooperative Learning',
+  'Discovery Learning',
+]
+
 export const sentraList = [
-  {
-    id: 'imtaq',
-    name: 'Sentra Imtaq & Al-Qur’an',
-    badge: 'Spiritual & Adab',
-    desc: 'Pengenalan rukun Islam, praktik ibadah sholat, hafalan surat & doa, kisah teladan nabi dengan media visual interaktif.',
+  ...learningThemes.map((t) => ({
+    id: t.id,
+    name: t.title,
+    badge: t.semester,
+    desc: t.desc,
     color: 'emerald',
-  },
-  {
-    id: 'bahan-alam',
-    name: 'Sentra Bahan Alam & Sains',
-    badge: 'Eksplorasi Sains',
-    desc: 'Eksperimen sains sederhana, mengenal tekstur pasir, air, biji-bijian, menanam bibit, dan mensyukuri ciptaan Allah.',
+  })),
+  ...p5Projects.map((p) => ({
+    id: p.id,
+    name: p.name,
+    badge: p.badge,
+    desc: p.desc,
     color: 'amber',
+  })),
+]
+
+// ============================================================
+// EKSTRAKURIKULER RESMI (TABEL 3.1 KOSP 2026/2027)
+// ============================================================
+export const extracurriculars = [
+  {
+    name: 'Menyanyi',
+    schedule: 'Setiap Senin',
+    desc: 'Melatih keberanian, kreativitas, dan kemandirian anak lewat lagu anak dan lagu daerah.',
   },
   {
-    id: 'balok',
-    name: 'Sentra Balok & Konstruksi',
-    badge: 'Spasial & Logika',
-    desc: 'Membangun miniatur kota, masjid, dan jembatan dengan balok kayu terstandar untuk melatih logika spasial dan kerja sama.',
-    color: 'blue',
-  },
-  {
-    id: 'seni',
-    name: 'Sentra Seni & Kreativitas',
-    badge: 'Kreativitas & Motorik',
-    desc: 'Mengeksplorasi warna, melukis dengan kuas & finger painting, origami, kaligrafi ramah anak, dan kolase bahan daur ulang.',
-    color: 'rose',
-  },
-  {
-    id: 'persiapan',
-    name: 'Sentra Persiapan & Literasi',
-    badge: 'Literasi & Numerasi',
-    desc: 'Merangsang kesiapan membaca, menulis, dan berhitung melalui flashcards, kartu huruf magnetik, puzzle logika, dan dongeng bergambar.',
-    color: 'purple',
+    name: 'Menari',
+    schedule: 'Setiap Selasa',
+    desc: 'Mengolah motorik dalam gerak seirama, melatih kekompakan, dan mengenalkan budaya bangsa.',
   },
 ]
 
 // ============================================================
-// JADWAL RUTINITAS HARIAN (DAILY ROUTINE)
+// JADWAL RUTINITAS HARIAN (TABEL 4.3 KOSP 2026/2027)
 // ============================================================
 export const dailyRoutines = [
   {
+    time: '07.00 – 07.15',
+    altTime: '09.00 – 09.15',
+    title: 'Pemanasan & Olah Tubuh',
+    desc: 'Berbaris rapi dan gerak pagi ceria sebelum masuk kelas.',
+  },
+  {
     time: '07.15 – 07.45',
-    title: 'Penyambutan Senyum & Gerak Ceria',
-    desc: 'Penyambutan 5S (Senyum, Sapa, Salam, Sopan, Santun) oleh guru, senam motorik kasar ceria, dan ikrar murid.',
+    altTime: '09.15 – 09.45',
+    title: 'BTQ, Doa Harian & Juz ’Amma',
+    desc: 'Setiap Senin–Kamis (Jumat–Sabtu diisi kegiatan tematik).',
   },
   {
-    time: '07.45 – 08.20',
-    title: 'Morning Circle & Sholat Dhuha',
-    desc: 'Wudhu bersama, Sholat Dhuha berjamaah di Musholla Cilik, muroja’ah surat pendek, dan asmaul husna.',
+    time: '07.45 – 08.15',
+    altTime: '10.45 – 11.15',
+    title: 'Ekskul & Kegiatan Tematik',
+    desc: 'Menyanyi (Senin), Menari (Selasa), dan tematik (Rabu–Kamis).',
   },
   {
-    time: '08.20 – 09.30',
-    title: 'Aktivitas Sentra Tematik (BCCT)',
-    desc: 'Pijakan sebelum main, proses bermain bermakna di sentra pilihan (Imtaq/Sains/Balok/Seni/Persiapan), dan beres-beres (recalling).',
+    time: '08.15 – 08.30',
+    altTime: '11.15 – 11.30',
+    title: 'Istirahat & Makan Bekal',
+    desc: 'Cuci tangan, berdoa, dan makan bekal sehat bersama.',
+  },
+  {
+    time: '08.30 – 09.30',
+    altTime: '11.00 – 11.30',
+    title: 'Kegiatan Inti, Literasi & Numerasi',
+    desc: 'Eksplorasi STEAM, alat peraga, media digital, serta baca-hitung harian.',
   },
   {
     time: '09.30 – 10.00',
-    title: 'Snack Time Higienis & Toilet Training',
-    desc: 'Mencuci tangan dengan 6 langkah, doa sebelum makan, adab makan duduk dan tangan kanan, serta toilet training.',
-  },
-  {
-    time: '10.00 – 10.45',
-    title: 'Tahfidz Al-Qur’an & Sirah Nabawiyah',
-    desc: 'Bimbingan tilawati/tahfidz privat per kelompok kecil dan kisah inspiratif sahabat Nabi SAW.',
-  },
-  {
-    time: '10.45 – 11.15',
-    title: 'Outdoor Play & Edukasi Lingkungan',
-    desc: 'Bermain bebas terawasi di playground aman, menyiram tanaman hidroponik, dan bermain pasir sensori.',
-  },
-  {
-    time: '11.15 – 11.30',
-    title: 'Closing Circle & Penjemputan Aman',
-    desc: 'Refleksi hari ini, pesan kebaikan esok hari, doa kafaratul majlis, dan penjemputan dengan sistem kartu verifikasi.',
+    altTime: '11.30 – 12.00',
+    title: 'Penutup & Refleksi',
+    desc: 'Mengulas kegiatan hari ini, doa pulang, dan penjemputan aman.',
   },
 ]
 
 // ============================================================
-// KELOMPOK KURIKULUM TERPADU
+// 3 ELEMEN CAPAIAN PEMBELAJARAN FASE FONDASI (BAB III KOSP)
 // ============================================================
 export const curriculumGroups = [
   {
-    title: 'Kurikulum Merdeka PAUD',
-    icon: 'sparkles',
-    note: 'Pembelajaran berbasis proyek (P5) dan berpusat pada minat unik anak.',
-  },
-  {
-    title: 'Integrasi Nilai Qur’ani & Diniyah',
+    title: 'Nilai Agama & Budi Pekerti',
     icon: 'mosque',
-    note: 'Pembiasaan ibadah praktis, tahfidz Juz 30, dan adab akhlaqul karimah.',
+    note: 'Pembiasaan BTQ, doa harian, Juz ’Amma, sikap jujur dan santun, menjaga kebersihan, serta merawat alam.',
   },
   {
-    title: 'Metode Sentra (BCCT)',
+    title: 'Jati Diri & Kemandirian',
+    icon: 'sparkles',
+    note: 'Melatih motorik, mengelola emosi, membangun pertemanan sehat, dan bangga sebagai anak Indonesia.',
+  },
+  {
+    title: 'Dasar Literasi & STEAM',
     icon: 'blocks',
-    note: 'Sentra Imtaq, Balok, Sains Bahan Alam, Seni Kreatif, dan Persiapan.',
+    note: 'Pramembaca, pramatematika, eksperimen sederhana, karya seni, dan pengenalan media digital secara aman.',
   },
 ]
 
+// ============================================================
+// 8 PEMBIASAAN BUDAYA SEKOLAH (TABEL 2.7 KOSP 2026/2027)
+// ============================================================
+export const schoolHabits = [
+  { label: 'Upacara Bendera (Senin)', icon: 'mosque' },
+  { label: 'BTQ & Hafalan Juz ’Amma (Senin–Kamis)', icon: 'quran' },
+  { label: 'Literasi & Numerasi Harian', icon: 'book' },
+  { label: 'Bank Sampah & Daur Ulang (Rabu)', icon: 'blocks' },
+  { label: 'Jumat Bersih & Jumat Sehat', icon: 'heart' },
+  { label: 'Bank Food, Tarhib Ramadhan & HUT RI', icon: 'hands' },
+]
+
+export const assessmentAndEvents = [
+  'Tanpa tes akademik kaku, dipantau lewat catatan anekdot, hasil karya, ceklis perkembangan, dan foto berseri.',
+  'Media belajar memadukan alat peraga edukatif (APE), benda nyata, serta laptop & konten digital aman.',
+]
+
 export const curriculumItems = [
-  { label: 'Tahfidz Juz 30 & Hadits Pilihan', icon: 'quran' },
-  { label: 'Praktik Sholat Dhuha & Wudhu Sempurna', icon: 'mosque' },
-  { label: 'Hafalan Doa Harian & Dzikir Pagi', icon: 'hands' },
-  { label: 'Adab Islami & Karakter Mandiri', icon: 'heart' },
-  { label: 'Literasi Menyenangkan & Fonik', icon: 'book' },
-  { label: 'Numerasi Logis & Eksplorasi Sains', icon: 'calculator' },
-  { label: 'Bilingual Daily Phrases (Arab & Inggris)', icon: 'message' },
-  { label: 'Seni Rupa, Musik Perkusi & Kreativitas', icon: 'palette' },
-  { label: 'Motorik Kasar, Halus & Sensori Park', icon: 'blocks' },
-  { label: 'Regulasi Emosi & Empati Sosial', icon: 'users' },
+  ...schoolHabits,
+  { label: 'Ekstrakurikuler Menyanyi (Senin)', icon: 'message' },
+  { label: 'Ekstrakurikuler Menari (Selasa)', icon: 'palette' },
 ]

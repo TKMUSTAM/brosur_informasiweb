@@ -11,7 +11,6 @@ import {
   RiCloseLine,
   RiArrowDownSLine,
   RiArrowRightLine,
-  RiAwardLine,
 } from './icons/PageIcons'
 
 export default function Navbar() {
@@ -77,23 +76,22 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 w-full">
       {/* MAIN NAVIGATION BAR */}
       <div
-        className={`w-full border-b transition-all duration-300 ${
+        className={`w-full transition-all duration-200 ${
           scrolled
-            ? 'border-primary/15 bg-white/95 shadow-lift backdrop-blur-xl py-3'
-            : 'border-primary/10 bg-white/90 shadow-soft backdrop-blur-md py-3.5'
+            ? 'bg-white/95 shadow-soft backdrop-blur-md py-2.5'
+            : 'bg-white py-3'
         }`}
       >
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between px-4 sm:px-6">
+        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
           
           {/* LOGO */}
           <Logo />
 
-          {/* DESKTOP NAV LINKS */}
-          <nav className="hidden items-center gap-1 xl:gap-2 lg:flex" aria-label="Navigasi Utama">
+          {/* DESKTOP NAV LINKS — clean editorial typography without icon clutter */}
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Navigasi Utama">
             {navItems.map((item) => {
               const active = isItemActive(item)
               const hasDropdown = Boolean(item.children && item.children.length > 0)
-              const ItemIcon = getPageIcon(item.label)
 
               return (
                 <div
@@ -106,20 +104,19 @@ export default function Navbar() {
                     to={item.href}
                     end={item.href === '/'}
                     className={() =>
-                      `flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] xl:text-sm font-bold transition-all ${
+                      `inline-flex items-center gap-1 rounded-xl px-3.5 py-2 text-[13px] xl:text-sm font-semibold transition-colors ${
                         active
-                          ? 'bg-primary text-white shadow-soft'
-                          : 'text-ink-soft hover:bg-softgreen/80 hover:text-primary'
+                          ? 'bg-softgreen text-primary font-bold'
+                          : 'text-ink-soft hover:bg-cream hover:text-primary'
                       }`
                     }
                   >
-                    <ItemIcon className={`h-4 w-4 ${active ? 'text-gold-light' : 'text-primary/70'}`} />
                     <span>{item.label}</span>
                     {hasDropdown && (
                       <RiArrowDownSLine
                         className={`h-4 w-4 transition-transform duration-200 ${
-                          activeDropdown === item.label ? 'rotate-180' : ''
-                        } ${active ? 'text-white' : 'text-ink-mute'}`}
+                          activeDropdown === item.label ? 'rotate-180 text-primary' : 'text-ink-mute'
+                        }`}
                       />
                     )}
                   </NavLink>
@@ -127,26 +124,11 @@ export default function Navbar() {
                   {/* FLYOUT DROPDOWN MENU */}
                   {hasDropdown && activeDropdown === item.label && (
                     <div
-                      className={`absolute top-full pt-3 z-50 ${
-                        item.children && item.children.length > 4 ? 'left-1/2 -translate-x-1/2 w-[540px]' : 'left-0 w-[350px]'
-                      }`}
+                      className="absolute left-0 top-full z-50 w-72 pt-2"
                       onMouseEnter={() => handleDropdownEnter(item.label)}
                     >
-                      <div className="dropdown-in overflow-hidden rounded-3xl border border-primary/15 bg-white p-4 shadow-lift ring-1 ring-black/5">
-                        
-                        {/* Header Mini Dropdown */}
-                        <div className="mb-2 flex items-center justify-between border-b border-primary/10 pb-2.5 px-2">
-                          <span className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-primary">
-                            <ItemIcon className="h-4 w-4 text-gold-dark" />
-                            <span>{item.label}</span>
-                          </span>
-                          <span className="text-[11px] font-semibold text-ink-mute">
-                            {item.children?.length} Menu
-                          </span>
-                        </div>
-
-                        {/* Grid Link Items dengan react-icons sesuai judul */}
-                        <div className={`grid gap-1.5 ${item.children && item.children.length > 4 ? 'grid-cols-2' : 'grid-cols-1'}`}>
+                      <div className="dropdown-in overflow-hidden rounded-2xl bg-white p-2 shadow-lift">
+                        <div className="flex flex-col gap-0.5">
                           {item.children?.map((child) => {
                             const ChildIcon = getPageIcon(child.label)
                             return (
@@ -163,33 +145,23 @@ export default function Navbar() {
                                     }
                                   }
                                 }}
-                                className="group flex items-start gap-3 rounded-2xl p-2.5 transition-all hover:bg-softgreen/70"
+                                className="group flex items-center gap-2.5 rounded-xl px-3 py-2.5 transition-colors hover:bg-cream"
                               >
-                                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-softgreen text-primary transition-colors group-hover:bg-primary group-hover:text-gold shadow-2xs mt-0.5">
-                                  <ChildIcon className="h-4 w-4" />
+                                <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-softgreen text-primary transition-colors group-hover:bg-primary group-hover:text-gold">
+                                  <ChildIcon className="h-3.5 w-3.5" />
                                 </span>
-                                <div className="min-w-0 flex-1">
-                                  <div className="flex items-center justify-between gap-1">
-                                    <span className="text-xs sm:text-sm font-extrabold text-primary transition-colors group-hover:text-primary-light">
-                                      {child.label}
-                                    </span>
-                                    {child.badge && (
-                                      <span className="rounded-full bg-gold/30 px-2 py-0.5 text-[10px] font-black text-primary-deep shrink-0">
-                                        {child.badge}
-                                      </span>
-                                    )}
-                                  </div>
-                                  {child.desc && (
-                                    <p className="mt-0.5 text-[11px] leading-tight text-ink-mute group-hover:text-ink-soft line-clamp-1">
-                                      {child.desc}
-                                    </p>
-                                  )}
-                                </div>
+                                <span className="flex-1 text-[13px] font-semibold text-primary">
+                                  {child.label}
+                                </span>
+                                {child.badge && (
+                                  <span className="rounded-md bg-softyellow px-1.5 py-0.5 text-[10px] font-bold text-gold-ink shrink-0">
+                                    {child.badge}
+                                  </span>
+                                )}
                               </Link>
                             )
                           })}
                         </div>
-
                       </div>
                     </div>
                   )}
@@ -199,35 +171,32 @@ export default function Navbar() {
           </nav>
 
           {/* DESKTOP RIGHT ACTIONS */}
-          <div className="hidden items-center gap-2.5 lg:flex">
+          <div className="hidden items-center gap-2 lg:flex">
             {/* Search Button */}
             <button
               type="button"
               onClick={openSearch}
               aria-label="Cari di website"
-              className="flex h-10 w-10 items-center justify-center rounded-lg border border-primary/15 bg-white text-ink-soft transition-colors hover:border-gold hover:bg-softyellow hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/15 bg-white text-ink-soft transition-colors hover:border-primary/40 hover:bg-cream hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
             >
-              <RiSearchLine className="h-5 w-5" />
+              <RiSearchLine className="h-4.5 w-4.5" />
             </button>
 
             {/* PPDB Action Button */}
             {data.pageContent.ppdb.registrationOpen && (data.pageContent.ppdb.waves?.some((w) => w.status === 'OPEN') ?? true) ? (
-              <a
-                href="/ppdb/daftar"
-                target="_blank"
-                rel="noreferrer"
-                className="group flex min-h-10 items-center gap-1.5 rounded-lg bg-gold px-4 py-2 text-xs font-bold text-primary-deep transition-all hover:bg-gold-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-sm shadow-xs"
+              <Link
+                to="/ppdb/daftar"
+                className="group inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:text-sm"
               >
                 <span>Daftar PPDB</span>
-                <RiArrowRightLine className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
-              </a>
+                <RiArrowRightLine className="h-4 w-4 text-gold transition-transform group-hover:translate-x-0.5" />
+              </Link>
             ) : (
               <Link
                 to="/ppdb"
-                className="group flex min-h-10 items-center gap-1.5 rounded-lg bg-cream border border-primary/20 px-3.5 py-2 text-xs font-bold text-ink-soft transition-all hover:bg-softyellow sm:text-sm"
+                className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border border-primary/20 bg-cream px-3.5 py-2 text-xs font-bold text-ink-soft transition-colors hover:bg-softgreen sm:text-sm"
               >
-                <span className="h-2 w-2 rounded-full bg-rose-500"></span>
-                <span>PPDB Ditutup</span>
+                <span>Info PPDB</span>
               </Link>
             )}
           </div>
@@ -238,15 +207,15 @@ export default function Navbar() {
               type="button"
               onClick={openSearch}
               aria-label="Cari di website"
-              className="flex h-10 w-10 items-center justify-center rounded-2xl border border-primary/10 bg-white text-primary shadow-soft"
+              className="flex h-11 w-11 items-center justify-center rounded-xl border border-primary/12 bg-white text-primary"
             >
               <RiSearchLine className="h-5 w-5" />
             </button>
             <button
               type="button"
               onClick={() => setMobileOpen((v) => !v)}
-              className={`flex h-10 w-10 items-center justify-center rounded-2xl border transition-colors shadow-soft ${
-                mobileOpen ? 'border-primary/20 bg-primary text-white' : 'border-primary/10 bg-white text-primary'
+              className={`flex h-11 w-11 items-center justify-center rounded-xl border transition-colors ${
+                mobileOpen ? 'border-primary bg-primary text-white' : 'border-primary/12 bg-white text-primary'
               }`}
               aria-label={mobileOpen ? 'Tutup menu' : 'Buka menu'}
               aria-expanded={mobileOpen}
@@ -263,27 +232,14 @@ export default function Navbar() {
 
       {/* MOBILE DRAWER OVERLAY */}
       {mobileOpen && (
-        <div className="fixed inset-x-0 top-[65px] z-40 max-h-[calc(100vh-75px)] overflow-y-auto bg-white/98 px-4 pb-12 pt-2 shadow-2xl backdrop-blur-2xl lg:hidden border-b border-primary/15">
-          <div className="mx-auto max-w-lg">
-            
-            {/* Accreditation Seal Mini Banner */}
-            <div className="mb-3 flex items-center justify-between rounded-2xl bg-softgreen p-3 border border-primary/10">
-              <span className="flex items-center gap-2 text-xs font-extrabold text-primary">
-                <RiAwardLine className="h-4.5 w-4.5 text-gold-dark" />
-                <span>{site.accreditation} (NPSN: {site.npsn})</span>
-              </span>
-              <span className="rounded-full bg-primary px-2.5 py-0.5 text-[10px] font-bold text-white">
-                Terverifikasi
-              </span>
-            </div>
-
-            {/* Mobile Nav Accordion */}
-            <nav className="space-y-1.5" aria-label="Navigasi Mobile">
+        <div className="fixed inset-x-0 top-[68px] z-40 max-h-[calc(100vh-68px)] overflow-y-auto bg-white px-4 pb-10 pt-3 shadow-lift lg:hidden">
+          <div className="mx-auto max-w-lg space-y-4">
+            {/* Mobile Nav Accordion — bersih tanpa badge slop & tanpa garis tipis */}
+            <nav className="space-y-1" aria-label="Navigasi Mobile">
               {navItems.map((item) => {
                 const hasChildren = Boolean(item.children && item.children.length > 0)
                 const isAccordionOpen = mobileAccordion === item.label
                 const active = isItemActive(item)
-                const ItemIcon = getPageIcon(item.label)
 
                 if (!hasChildren) {
                   return (
@@ -293,30 +249,26 @@ export default function Navbar() {
                       end={item.href === '/'}
                       onClick={() => setMobileOpen(false)}
                       className={() =>
-                        `flex items-center gap-3 rounded-2xl px-4 py-3 text-sm font-extrabold transition-all ${
+                        `flex min-h-11 items-center rounded-xl px-4 py-2.5 text-sm font-bold transition-colors ${
                           active
-                            ? 'bg-primary text-white shadow-soft'
-                            : 'text-ink-soft hover:bg-softgreen hover:text-primary'
+                            ? 'bg-softgreen text-primary'
+                            : 'text-ink-soft hover:bg-cream hover:text-primary'
                         }`
                       }
                     >
-                      <ItemIcon className={`h-5 w-5 ${active ? 'text-gold-light' : 'text-primary'}`} />
                       <span>{item.label}</span>
                     </NavLink>
                   )
                 }
 
                 return (
-                  <div key={item.label} className="overflow-hidden rounded-2xl border border-primary/10 bg-cream/40">
+                  <div key={item.label} className="overflow-hidden rounded-xl bg-cream/60">
                     <button
                       type="button"
                       onClick={() => setMobileAccordion(isAccordionOpen ? null : item.label)}
-                      className="flex w-full items-center justify-between px-4 py-3 text-left text-sm font-extrabold text-primary"
+                      className="flex min-h-11 w-full items-center justify-between px-4 py-2.5 text-left text-sm font-bold text-primary"
                     >
-                      <span className="flex items-center gap-2.5">
-                        <ItemIcon className="h-5 w-5 text-gold-dark" />
-                        <span>{item.label}</span>
-                      </span>
+                      <span>{item.label}</span>
                       <RiArrowDownSLine
                         className={`h-5 w-5 text-ink-mute transition-transform duration-200 ${
                           isAccordionOpen ? 'rotate-180 text-primary' : ''
@@ -325,49 +277,26 @@ export default function Navbar() {
                     </button>
 
                     {isAccordionOpen && (
-                      <div className="space-y-1 border-t border-primary/10 bg-white p-2">
-                        <NavLink
-                          to={item.href}
-                          end
-                          onClick={() => setMobileOpen(false)}
-                          className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-bold text-primary hover:bg-softgreen"
-                        >
-                          <span className="flex items-center gap-2">
-                            <ItemIcon className="h-4 w-4 text-primary" />
-                            <span>Ikhtisar {item.label}</span>
-                          </span>
-                          <RiArrowRightLine className="h-3.5 w-3.5" />
-                        </NavLink>
-                        {item.children?.map((child) => {
-                          const ChildIcon = getPageIcon(child.label)
-                          return (
-                            <NavLink
-                              key={child.href}
-                              to={child.href}
-                              onClick={() => {
-                                setMobileOpen(false)
-                                if (child.href.includes('#')) {
-                                  const hashId = child.href.split('#')[1]
-                                  const el = document.getElementById(hashId)
-                                  if (el) {
-                                    el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                                  }
+                      <div className="space-y-0.5 px-2 pb-2">
+                        {item.children?.map((child) => (
+                          <NavLink
+                            key={child.href}
+                            to={child.href}
+                            onClick={() => {
+                              setMobileOpen(false)
+                              if (child.href.includes('#')) {
+                                const hashId = child.href.split('#')[1]
+                                const el = document.getElementById(hashId)
+                                if (el) {
+                                  el.scrollIntoView({ behavior: 'smooth', block: 'start' })
                                 }
-                              }}
-                              className="flex items-center justify-between rounded-xl px-3 py-2 text-xs font-semibold text-ink-soft hover:bg-softgreen hover:text-primary"
-                            >
-                              <span className="flex items-center gap-2">
-                                <ChildIcon className="h-3.5 w-3.5 text-primary/70" />
-                                <span>{child.label}</span>
-                              </span>
-                              {child.badge && (
-                                <span className="rounded-full bg-gold/30 px-2 py-0.5 text-[9px] font-black text-primary-deep">
-                                  {child.badge}
-                                </span>
-                              )}
-                            </NavLink>
-                          )
-                        })}
+                              }
+                            }}
+                            className="flex min-h-10 items-center rounded-lg px-3 py-2 text-sm font-medium text-ink-soft transition-colors hover:bg-white hover:text-primary"
+                          >
+                            {child.label}
+                          </NavLink>
+                        ))}
                       </div>
                     )}
                   </div>
@@ -375,53 +304,32 @@ export default function Navbar() {
               })}
             </nav>
 
-            {/* Mobile Bottom Quick Actions */}
-            <div className="mt-5 border-t border-primary/10 pt-4">
+            {/* Mobile Primary Action */}
+            <div>
               {data.pageContent.ppdb.registrationOpen && (data.pageContent.ppdb.waves?.some((w) => w.status === 'OPEN') ?? true) ? (
-                <a
-                  href="/ppdb/daftar"
-                  target="_blank"
-                  rel="noreferrer"
+                <Link
+                  to="/ppdb/daftar"
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-center gap-1.5 rounded-xl bg-gold px-4 py-3 text-xs font-bold text-primary-deep shadow-gold w-full"
+                  className="flex min-h-12 w-full items-center justify-center gap-1.5 rounded-xl bg-primary px-4 text-sm font-bold text-white transition-colors hover:bg-primary-light"
                 >
                   <span>Daftar PPDB Online</span>
-                  <RiArrowRightLine className="h-4 w-4" />
-                </a>
+                  <RiArrowRightLine className="h-4 w-4 text-gold" />
+                </Link>
               ) : (
                 <Link
                   to="/ppdb"
                   onClick={() => setMobileOpen(false)}
-                  className="flex items-center justify-center gap-2 rounded-xl bg-cream border border-primary/20 px-4 py-3 text-xs font-bold text-ink-soft w-full"
+                  className="flex min-h-12 w-full items-center justify-center rounded-xl bg-cream px-4 text-sm font-bold text-primary"
                 >
-                  <span className="h-2 w-2 rounded-full bg-rose-500"></span>
-                  <span>Informasi PPDB (Pendaftaran Ditutup)</span>
+                  Info PPDB
                 </Link>
               )}
             </div>
 
-            <div className="mt-3 flex items-center justify-between px-1 text-xs">
-              <Link
-                to="/admin"
-                onClick={() => setMobileOpen(false)}
-                className="font-bold text-primary hover:underline"
-              >
-                Portal Admin CMS &rarr;
-              </Link>
-              <a
-                href="/admin"
-                className="font-semibold text-ink-mute hover:text-primary"
-              >
-                Sistem Sekolah &rarr;
-              </a>
-            </div>
-
-            {/* School Contact Quick Info */}
-            <div className="mt-4 rounded-2xl bg-cream/70 p-3.5 text-center text-xs text-ink-mute">
-              <p className="font-semibold text-primary">{site.name}</p>
-              <p className="mt-0.5">{site.contact.addressShort}</p>
-            </div>
-
+            {/* Alamat Singkat */}
+            <p className="text-center text-xs text-ink-mute">
+              {site.contact.addressShort}
+            </p>
           </div>
         </div>
       )}

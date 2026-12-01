@@ -21,7 +21,7 @@ import { programs as initialPrograms } from '../data/programs'
 import { gallery as initialGallery } from '../data/gallery'
 import { organization, fasilitas, pillars as initialPillars, doas, islamicArticles } from '../data/content'
 
-export const STORAGE_KEY = 'WEBMUSTAM_CMS_DATA_V1'
+export const STORAGE_KEY = 'WEBMUSTAM_CMS_DATA_V5'
 
 export const initialCMSData: CMSData = {
   site: {
@@ -29,7 +29,7 @@ export const initialCMSData: CMSData = {
     bank: {
       bankName: 'Bank Syariah Indonesia (BSI)',
       accountNumber: '1234-5678-90',
-      accountHolder: 'Yayasan Pendidikan Islam Al-Mustam',
+      accountHolder: 'Yayasan Rumah Neduh Al Mustam',
     },
   },
   news: initialNews,
@@ -58,20 +58,20 @@ export const initialCMSData: CMSData = {
   islamicArticles,
   pageContent: {
     hero: {
-      eyebrow: `Terakreditasi A · NPSN: ${initialSite.npsn}`,
-      title: 'Membentuk Generasi',
-      highlight: 'Qur’ani',
-      titleSuffix: 'Beradab, & Cerdas Holistik.',
+      eyebrow: 'KB & TK Internasional · Kec. Setu, Kab. Bekasi',
+      title: 'Sekolah Ramah Anak,',
+      highlight: 'Berakhlak Mulia',
+      titleSuffix: '& Cerdas Berjiwa Pancasila.',
       description:
-        'Lingkungan belajar anak usia dini melalui Kurikulum Merdeka PAUD, metode 5 Sentra (BCCT), Tahfidz Juz 30, dan pembiasaan karakter Islami.',
+        'Kelompok Bermain (KB) dan TK Internasional Al Mustam di Cijengkol, Setu, Bekasi. Lingkungan belajar aman dengan guru S1 ramah anak dan Kurikulum Merdeka PAUD.',
       image: '/images/content/hero-school.jpg',
-      imageAlt: 'Kegiatan belajar anak bersama guru di TK Islam Al-Mustam',
+      imageAlt: 'Kegiatan belajar anak bersama guru di KB & TK Internasional Al Mustam',
       primaryLabel: 'Daftar PPDB',
       benefits: [
-        'Pendampingan kelompok belajar sesuai usia',
-        'Metode 5 Sentra (BCCT) & Kurikulum Merdeka',
-        'Tahfidz Juz 30 metode Tilawati ramah anak',
-        'Jalur bantuan pendidikan yatim dan dhuafa',
+        'Kurikulum Merdeka PAUD',
+        'BTQ & Juz ’Amma',
+        'Guru Berpendidikan S1',
+        'Halaman Bermain 300 m²',
       ],
     },
     welcome: {
@@ -92,11 +92,11 @@ export const initialCMSData: CMSData = {
       waves: [
         {
           id: 'gelombang-1',
-          name: 'Gelombang 1 (Early Bird & Beasiswa Yatim)',
+          name: 'Gelombang 1 (Early Bird)',
           period: '1 Januari – 30 April 2026',
           quota: 'Sesuai kuota rombel',
           status: 'OPEN',
-          description: 'Penerimaan peserta didik baru gelombang pertama dan seleksi jalur bantuan pendidikan yatim.',
+          description: 'Penerimaan peserta didik baru gelombang pertama dengan potongan early bird uang pangkal.',
         },
         {
           id: 'gelombang-2',
@@ -107,9 +107,9 @@ export const initialCMSData: CMSData = {
           description: 'Penerimaan siswa reguler untuk tahun ajaran baru 2026/2027.',
         },
       ],
-      title: 'Bergabung Bersama Keluarga Besar TK Islam Al-Mustam',
-      description: 'Penerimaan peserta didik baru untuk KB, TK A, TK B, dan TPA Tahfidz.',
-      notice: 'Pendaftaran diproses sesuai ketersediaan kuota pada gelombang aktif.',
+      title: 'Bergabung Bersama KB & TK Internasional Al Mustam',
+      description: 'Penerimaan peserta didik baru Tahun Pelajaran 2026/2027 untuk Kelompok Bermain (KB), Kelompok A, dan Kelompok B.',
+      notice: 'Pendaftaran diproses sesuai ketersediaan kuota rombongan belajar pada gelombang aktif.',
       requirements: [
         'Salinan Kartu Keluarga (KK)',
         'Salinan Akta Kelahiran Anak',
@@ -119,25 +119,26 @@ export const initialCMSData: CMSData = {
       ],
     },
     profile: {
-      title: 'Pendidikan Anak Usia Dini Berakar Karakter Qur’ani',
+      title: 'Sekolah Ramah Anak, Berakhlak Mulia & Berjiwa Pancasila',
       description:
-        "TK Islam Al-Mustam berdiri dengan komitmen melahirkan generasi muslim cilik yang beradab, mencintai Al-Qur'an, mandiri, dan senang belajar.",
+        'KB & TK Internasional Al Mustam berada di bawah naungan Yayasan Rumah Neduh Al Mustam, Desa Cijengkol, Kecamatan Setu, Kabupaten Bekasi.',
       aboutParagraph1:
-        'TK Islam Al-Mustam didirikan untuk menghadirkan lingkungan belajar anak usia dini yang sehat, hangat, dan terarah. Kami menaungi program Kelompok Bermain (KB), Taman Kanak-Kanak (TK A & TK B), TPA Tahfidz Cilik, serta jalur bantuan pendidikan yatim dan dhuafa.',
+        'KB & TK Internasional Al Mustam beralamat di Jl. Sengon Raya No. 73B, Kampung Lubang Buaya, Desa Cijengkol, Kecamatan Setu, Kabupaten Bekasi. Berada di lingkungan perumahan yang rindang, aman dari banjir, serta dilengkapi halaman bermain seluas 300 m² dan 5 ruang kelas nyaman.',
       aboutParagraph2:
-        'Kurikulum kami memadukan Kurikulum Merdeka PAUD dengan metode 5 Sentra (BCCT) dan 7 Pilar Karakter Islami agar potensi nilai agama, motorik, kognitif, bahasa, dan sosial-emosional anak berkembang sesuai tahapan usianya.',
+        'Kami menerapkan Kurikulum Merdeka PAUD Fase Fondasi dengan pembelajaran berdiferensiasi yang memadukan pembiasaan BTQ & Juz ’Amma, literasi-numerasi harian 30 menit, pendekatan STEAM, Proyek P5, serta ekstrakurikuler Menyanyi dan Menari.',
       image: '/images/content/hero-school.jpg',
-      imageAlt: 'Gedung TK Islam Al-Mustam',
+      imageAlt: 'Lingkungan belajar KB & TK Internasional Al Mustam',
     },
     visionMission: {
       visionText:
-        'Menjadi lembaga pendidikan Islam yang melahirkan generasi Qur’ani, beradab, berakhlaqul karimah, dan cerdas holistik bersama keluarga dan masyarakat.',
+        'Menjadikan sekolah yang ramah anak, berakhlak mulia, berjiwa Pancasila dalam menyiapkan generasi yang tangguh di masa sekarang dan yang akan datang.',
       missionList: [
-        'Menyelenggarakan pendidikan anak usia dini berpusat pada anak dengan pendekatan kasih sayang dan keteladanan.',
-        'Menanamkan aqidah, pembiasaan sholat dhuha, tahfidz Juz 30, serta hafalan doa harian sejak dini.',
-        'Mengembangkan potensi kognitif, kemandirian motorik, dan kepekaan sosial secara berimbang.',
-        'Menyelenggarakan jalur pengajuan bantuan pendidikan bagi anak yatim dan keluarga yang membutuhkan sesuai ketentuan program.',
-        'Membangun kemitraan harmonis dan terbuka dengan orang tua sebagai pendidik utama anak.',
+        'Menumbuhkan penghayatan terhadap Iman dan Takwa (Imtaq).',
+        'Mendidik anak yang berkarakter kebangsaan dan tanggap terhadap perkembangan Iptek.',
+        'Menggali potensi bakat dan kreativitas anak secara optimal.',
+        'Menumbuhkan rasa cinta tanah air dengan mengedepankan budaya toleransi dan hidup berdampingan.',
+        'Mengembangkan pendidikan dengan berbagai metode dan pendekatan yang efektif.',
+        'Menjadikan sekolah yang unggul dalam mutu dan terwujudnya Profil Pelajar Pancasila.',
       ],
     },
     sejarah: {
@@ -193,16 +194,16 @@ export const initialCMSData: CMSData = {
     {
       id: 'faq-2',
       category: 'PPDB',
-      question: 'Apakah ada bantuan pendidikan untuk anak yatim dan dhuafa?',
+      question: 'Bagaimana jadwal jam belajar di KB & TK Internasional Al Mustam?',
       answer:
-        'Yayasan Al-Mustam menyediakan jalur pengajuan bantuan pendidikan bagi murid yatim dan dhuafa yang lolos verifikasi dokumen sekretariat.',
+        'Kegiatan belajar berlangsung hari Senin sampai Sabtu dengan pilihan Sesi Pagi (07.00–10.00 WIB) dan Sesi Siang (09.00–12.00 WIB).',
     },
     {
       id: 'faq-3',
       category: 'Kurikulum',
-      question: 'Metode apa yang digunakan dalam pembelajaran Al-Qur’an?',
+      question: 'Apa saja kegiatan unggulan dalam Kurikulum Merdeka di Al Mustam?',
       answer:
-        'Kami menggunakan metode Tilawati yang dipadukan dengan pendekatan 5 Sentra (BCCT) ramah anak.',
+        'Setiap pekan anak mengikuti pembiasaan BTQ & Juz ’Amma (Senin–Kamis), literasi & numerasi 30 menit per hari, STEAM, 2 Proyek P5, serta ekstrakurikuler Menyanyi dan Menari.',
     },
   ],
   lastUpdated: new Date().toISOString(),

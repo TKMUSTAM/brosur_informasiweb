@@ -19,11 +19,11 @@ export default function PPDBSection() {
   const waves = ppdb.waves || [
     {
       id: 'gelombang-1',
-      name: 'Gelombang 1 (Early Bird & Beasiswa Yatim)',
+      name: 'Gelombang 1 (Early Bird)',
       period: '1 Jan – 30 April 2026',
       quota: 'Sisa 8 Kuota',
       status: 'OPEN',
-      description: 'Potongan biaya sarana pendidikan & beasiswa khusus yatim.',
+      description: 'Potongan biaya sarana pendidikan untuk pendaftar awal.',
     },
     {
       id: 'gelombang-2',
@@ -38,147 +38,108 @@ export default function PPDBSection() {
   const isOpen = Boolean(ppdb.registrationOpen && hasOpenWave)
 
   return (
-    <section className="relative overflow-hidden bg-cream px-4 py-20 sm:px-6 sm:py-24 border-t border-primary/10" aria-label={`PPDB ${ppdb.academicYear}`}>
-      <div className="mx-auto max-w-[1440px]">
-        {/* Section Heading tanpa pengulangan kata */}
+    <section
+      className="bg-cream px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-24"
+      aria-label={`PPDB ${ppdb.academicYear}`}
+    >
+      <div className="mx-auto max-w-7xl">
         <SectionHeading
-          eyebrow={`Tahun Ajaran ${ppdb.academicYear}`}
+          eyebrow={`Tahun Pelajaran ${ppdb.academicYear}`}
           title="Pendaftaran Peserta Didik Baru (PPDB)"
-          subtitle="Alur pendaftaran murid baru kini dikelola secara mandiri, transparan, dan mudah diakses langsung secara online."
+          subtitle="Alur pendaftaran online yang ringkas, transparan, dan mudah diakses orang tua."
         />
 
-        {/* 5-Step Timeline Cards */}
-        <div className="relative mt-12">
-          <ol className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-            {timeline.map((step, i) => (
-              <Reveal as="li" key={step.no} delay={i * 70} className="h-full">
-                <div className="flex h-full flex-col justify-between rounded-2xl border border-primary/15 bg-white p-5 transition-all duration-300 hover:border-primary/40 hover:shadow-soft">
-                  <div>
-                    <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary font-heading text-xs font-black text-white shadow-xs">
-                      {step.no}
-                    </span>
-                    <h3 className="mt-3.5 font-heading text-base font-bold text-primary">{step.title}</h3>
-                    <p className="mt-2 text-xs leading-relaxed text-ink-soft">{step.desc}</p>
-                  </div>
+        {/* 5 Langkah PPDB bersih tanpa garis pembatas tipis */}
+        <ol className="mt-10 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
+          {timeline.map((step) => (
+            <li key={step.no} className="rounded-2xl bg-white p-5">
+              <span className="font-heading text-xs font-extrabold tabular-nums text-gold-dark">{step.no}</span>
+              <h3 className="mt-2 font-heading text-sm font-extrabold text-primary sm:text-[15px]">{step.title}</h3>
+              <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">{step.desc}</p>
+            </li>
+          ))}
+        </ol>
+
+        {/* Asymmetric Split: Gelombang on Left + Action Panel on Right */}
+        <div className="mt-6 grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
+          <div className="flex flex-col gap-3.5">
+            {waves.map((wave, idx) => (
+              <div key={wave.id} className="flex flex-1 flex-col justify-center rounded-2xl bg-white p-5 sm:p-6">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-heading text-[11px] font-extrabold uppercase tracking-wider text-ink-mute">
+                    Gelombang {idx + 1}
+                  </span>
+                  <span
+                    className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                      wave.status === 'OPEN'
+                        ? 'bg-emerald-100 text-emerald-800'
+                        : wave.status === 'CLOSED'
+                        ? 'bg-rose-100 text-rose-800'
+                        : 'bg-amber-100 text-amber-800'
+                    }`}
+                  >
+                    {wave.status === 'OPEN' ? 'DIBUKA' : wave.status === 'CLOSED' ? 'DITUTUP' : 'SEGERA'}
+                  </span>
                 </div>
-              </Reveal>
-            ))}
-          </ol>
-        </div>
-
-        {/* Status 2 Gelombang Pendaftaran */}
-        <div className="mt-10 grid gap-4 sm:grid-cols-2">
-          {waves.map((wave, idx) => {
-            const isWaveActive = wave.status === 'OPEN' && ppdb.registrationOpen
-            return (
-              <Reveal key={wave.id} delay={idx * 80}>
-                <div
-                  className={`rounded-3xl p-6 border transition-all space-y-3 ${
-                    isWaveActive
-                      ? 'border-primary/20 bg-white shadow-soft'
-                      : 'border-primary/10 bg-cream/70'
-                  }`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-heading text-xs font-black uppercase tracking-wider text-primary">
-                      Gelombang {idx + 1}
-                    </span>
-                    <span
-                      className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold ${
-                        wave.status === 'OPEN'
-                          ? 'bg-emerald-100 text-emerald-800'
-                          : wave.status === 'CLOSED'
-                          ? 'bg-rose-100 text-rose-800'
-                          : 'bg-amber-100 text-amber-800'
-                      }`}
-                    >
-                      {wave.status === 'OPEN' ? 'DIBUKA' : wave.status === 'CLOSED' ? 'DITUTUP' : 'BELUM DIBUKA'}
-                    </span>
-                  </div>
-
-                  <div>
-                    <h4 className="font-heading text-base font-extrabold text-primary">{wave.name}</h4>
-                    <p className="text-xs text-ink-mute mt-1">
-                      <strong>Jadwal:</strong> {wave.period} {wave.quota ? `• ${wave.quota}` : ''}
-                    </p>
-                    {wave.description && (
-                      <p className="text-xs text-ink-soft mt-1.5 italic">"{wave.description}"</p>
-                    )}
-                  </div>
-                </div>
-              </Reveal>
-            )
-          })}
-        </div>
-
-        {/* Unified Action Card: Menggabungkan info penting dan aksi buka/tutup pendaftaran */}
-        <Reveal delay={120} className="mt-10 rounded-3xl bg-primary text-white p-6 sm:p-8 lg:p-10 shadow-lift border border-primary-light/20">
-          <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-8">
-            <div className="space-y-3 max-w-2xl">
-              <div className="flex flex-wrap items-center gap-2 text-xs font-semibold">
-                <span
-                  className={`rounded-full px-3.5 py-1 font-bold ${
-                    isOpen
-                      ? 'bg-gold/20 text-gold-light border border-gold/30'
-                      : 'bg-warmred/30 text-white border border-warmred/40'
-                  }`}
-                >
-                  {isOpen ? '● Pendaftaran Dibuka' : '○ Pendaftaran Ditutup'}
-                </span>
-                <span className="text-white/40">•</span>
-                <span className="text-white/80">KB (3–4 th) &amp; TK A–B (4–6 th)</span>
-                <span className="text-white/40">•</span>
-                <span className="text-white/80">Pendampingan Sesuai Tahap Usia</span>
+                <h4 className="mt-1.5 font-heading text-base font-extrabold text-primary">{wave.name}</h4>
+                <p className="mt-1 text-xs text-ink-soft">
+                  {wave.period} {wave.quota ? `• ${wave.quota}` : ''}
+                </p>
               </div>
+            ))}
+          </div>
 
-              <h3 className="text-xl sm:text-2xl lg:text-3xl font-extrabold font-heading text-white">
+          <Reveal className="flex flex-col justify-between rounded-2xl bg-primary p-6 text-white sm:p-8">
+            <div>
+              <span
+                className={`inline-flex items-center gap-2 rounded-md px-2.5 py-1 text-[11px] font-bold ${
+                  isOpen ? 'bg-gold/20 text-gold-light' : 'bg-white/15 text-white'
+                }`}
+              >
+                {isOpen ? 'Pendaftaran Dibuka' : 'Pendaftaran Ditutup'} · KB, Kelompok A &amp; B
+              </span>
+              <h3 className="mt-4 font-heading text-xl font-extrabold leading-snug text-white sm:text-2xl">
                 {isOpen ? 'Siap Mendaftarkan Buah Hati Anda?' : 'Pendaftaran Saat Ini Sedang Ditutup'}
               </h3>
-              <p className="text-xs sm:text-sm text-white/80 leading-relaxed">
+              <p className="mt-2 text-sm leading-relaxed text-white/80">
                 {isOpen
-                  ? 'Gunakan formulir digital mandiri untuk pengisian data keluarga, pemilihan jenjang kelas, serta pengunggahan berkas secara aman.'
-                  : 'Kuota penerimaan murid baru untuk gelombang aktif telah terpenuhi atau sedang dalam masa rekapitulasi. Silakan hubungi panitia untuk informasi gelombang berikutnya atau antrean waiting list.'}
+                  ? 'Isi formulir pendaftaran online secara mandiri dan pantau status verifikasi berkas langsung dari website.'
+                  : 'Kuota gelombang aktif telah terpenuhi. Hubungi panitia untuk informasi jadwal gelombang berikutnya.'}
               </p>
             </div>
 
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3.5 shrink-0 w-full lg:w-auto">
+            <div className="mt-6 flex flex-col gap-3 sm:flex-row">
               {isOpen ? (
-                <ButtonLink
-                  to="/ppdb/daftar"
-                  variant="gold"
-                  size="lg"
-                  withArrow
-                  className="text-center font-bold text-sm shadow-gold"
-                >
-                  Buka Formulir PPDB Online
+                <ButtonLink to="/ppdb/daftar" variant="gold" size="lg" withArrow className="rounded-xl font-bold">
+                  Buka Formulir PPDB
                 </ButtonLink>
               ) : (
                 <ButtonLink
                   to="/ppdb"
                   variant="white"
                   size="lg"
-                  className="text-center font-bold text-sm bg-white/10 text-white border border-white/20 hover:bg-white/20"
+                  className="rounded-xl border border-white/20 bg-white/10 font-bold text-white hover:bg-white/20"
                 >
-                  Lihat Rincian Biaya &amp; Syarat
+                  Lihat Syarat &amp; Biaya
                 </ButtonLink>
               )}
 
               <a
                 href={`https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent(
                   isOpen
-                    ? 'Assalamualaikum Panitia PPDB, saya ingin konsultasi pendaftaran murid baru TK Islam Al-Mustam.'
-                    : 'Assalamualaikum Panitia PPDB, saya ingin menanyakan jadwal pembukaan gelombang pendaftaran murid baru berikutnya di TK Islam Al-Mustam.'
+                    ? 'Assalamualaikum Panitia PPDB, saya ingin konsultasi pendaftaran murid baru KB & TK Internasional Al Mustam.'
+                    : 'Assalamualaikum Panitia PPDB, saya ingin menanyakan jadwal pembukaan gelombang pendaftaran berikutnya di KB & TK Internasional Al Mustam.',
                 )}`}
                 target="_blank"
                 rel="noreferrer"
-                className="inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 text-xs sm:text-sm font-bold text-white transition-all hover:bg-white/20"
+                className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-white/25 bg-white/10 px-5 text-sm font-bold text-white transition-colors hover:bg-white/20"
               >
-                <FaWhatsapp className="h-4 w-4 text-gold-light" />
-                <span>{isOpen ? 'Konsultasi Panitia' : 'Tanya Jadwal Gelombang Baru'}</span>
+                <FaWhatsapp className="h-4 w-4 text-gold-light" aria-hidden="true" />
+                <span>Konsultasi Panitia</span>
               </a>
             </div>
-          </div>
-        </Reveal>
+          </Reveal>
+        </div>
       </div>
     </section>
   )

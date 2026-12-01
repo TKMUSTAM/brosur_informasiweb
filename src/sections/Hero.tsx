@@ -1,77 +1,86 @@
-import { RiCheckLine } from 'react-icons/ri'
-import { FaWhatsapp } from 'react-icons/fa6'
-import { ButtonLink } from '../components/Buttons'
 import Reveal from '../components/Reveal'
 import { useCMS } from '../hooks/useCMS'
 
 export default function Hero() {
   const { data } = useCMS()
-  const { site } = data
   const hero = data.pageContent.hero
 
   return (
-    <section className="border-b border-primary/10 bg-cream px-4 py-12 sm:px-6 sm:py-16 lg:py-20" aria-labelledby="hero-title">
-      <div className="mx-auto grid max-w-[1440px] items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(25rem,0.85fr)] lg:gap-16">
-        <Reveal className="max-w-2xl">
-          <p className="flex items-center gap-3 text-xs font-extrabold uppercase tracking-[0.16em] text-primary/75 sm:text-sm">
-            <span className="h-px w-10 bg-gold" aria-hidden="true" />
-            {hero.eyebrow}
-          </p>
+    <section
+      className="relative isolate flex flex-col justify-center overflow-hidden bg-cream md:min-h-[calc(100svh-68px)] md:max-h-[820px]"
+      aria-labelledby="hero-title"
+    >
+      {/* Full-bleed atmospheric background photo on tablet & desktop */}
+      <div className="pointer-events-none absolute inset-0 hidden md:block" aria-hidden="true">
+        {/* Sharp full-bleed photo anchored right so teacher & students remain clearly visible */}
+        <img
+          src={hero.image}
+          alt=""
+          fetchPriority="high"
+          className="h-full w-full object-cover object-[76%_center] lg:object-[86%_center]"
+        />
 
-          <h1 id="hero-title" className="mt-5 text-balance font-heading text-[2.35rem] font-extrabold leading-[1.1] text-primary sm:text-5xl lg:text-[3.5rem]">
-            {hero.title} <span className="text-gold-dark">{hero.highlight}</span> {hero.titleSuffix}
-          </h1>
+        {/* Selective soft blur strictly behind the left typography zone */}
+        <img
+          src={hero.image}
+          alt=""
+          className="absolute inset-0 h-full w-full scale-[1.04] object-cover object-[76%_center] blur-[10px] lg:object-[86%_center]"
+          style={{
+            WebkitMaskImage: 'linear-gradient(to right, black 0%, black 34%, transparent 56%)',
+            maskImage: 'linear-gradient(to right, black 0%, black 34%, transparent 56%)',
+          }}
+        />
 
-          <p className="mt-5 max-w-xl text-pretty text-sm leading-relaxed text-ink-soft sm:text-base lg:text-lg">
-            {hero.description}
-          </p>
+        {/* Warm cream feathered gradient: high contrast on left text, clear vibrant photo on right */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              'linear-gradient(90deg, rgba(250,247,242,0.97) 0%, rgba(250,247,242,0.91) 30%, rgba(250,247,242,0.62) 45%, rgba(250,247,242,0.10) 60%, rgba(250,247,242,0) 100%)',
+          }}
+        />
+      </div>
 
-          <ul className="mt-6 grid gap-x-8 gap-y-2.5 border-y border-primary/10 py-4 text-xs sm:text-sm font-semibold text-ink-soft sm:grid-cols-2">
-            {hero.benefits.map((benefit) => (
-              <li key={benefit} className="flex items-center gap-2.5">
-                <RiCheckLine className="h-4 w-4 text-primary shrink-0" aria-hidden="true" />
-                <span>{benefit}</span>
-              </li>
-            ))}
-          </ul>
+      {/* Main Editorial Content — vertically centered in one cohesive hero frame */}
+      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div className="py-10 sm:py-14 md:max-w-[54%] md:py-16 lg:max-w-[49%]">
+          <Reveal>
+            <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-gold-dark sm:text-xs">
+              {hero.eyebrow}
+            </p>
 
-          <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:items-center">
-            {data.pageContent.ppdb.registrationOpen && (data.pageContent.ppdb.waves?.some((w) => w.status === 'OPEN') ?? true) ? (
-              <ButtonLink to="/ppdb/daftar" variant="primary" size="lg" withArrow className="shadow-lift font-bold">
-                {hero.primaryLabel} {data.pageContent.ppdb.academicYear}
-              </ButtonLink>
-            ) : (
-              <ButtonLink to="/ppdb" variant="outline" size="lg" className="border-primary/20 text-ink font-bold hover:bg-cream">
-                Lihat Informasi PPDB (Pendaftaran Ditutup)
-              </ButtonLink>
-            )}
-            <a
-              href={`https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent('Assalamualaikum Admin, saya ingin konsultasi pendaftaran TK Islam Al-Mustam.')}`}
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border border-primary/20 bg-white px-6 text-xs sm:text-sm font-bold text-primary transition-all hover:border-primary hover:bg-softgreen focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold shadow-xs"
+            <h1
+              id="hero-title"
+              className="mt-4 text-balance font-heading text-[2.1rem] font-extrabold leading-[1.08] tracking-[-0.03em] text-primary sm:text-[2.75rem] lg:text-[3.4rem]"
             >
-              <FaWhatsapp className="h-4.5 w-4.5 text-primary" aria-hidden="true" />
-              <span>Konsultasi WhatsApp</span>
-            </a>
-          </div>
-        </Reveal>
+              {hero.title}{' '}
+              <span className="text-gold-dark">{hero.highlight}</span>{' '}
+              {hero.titleSuffix}
+            </h1>
 
-        <Reveal delay={120} className="lg:justify-self-end w-full">
-          <figure className="overflow-hidden rounded-2xl border border-primary/15 bg-white p-2.5 shadow-lift">
-            <img
-              src={hero.image}
-              alt={hero.imageAlt}
-              width="720"
-              height="540"
-              fetchPriority="high"
-              className="aspect-[4/3] w-full rounded-xl object-cover"
-            />
-            <figcaption className="px-3 py-3 border-t border-primary/5 mt-1 text-xs text-ink-soft">
-              Pendidikan usia dini berbasis Kurikulum Merdeka &amp; adab Islami di TK Islam Al-Mustam.
-            </figcaption>
-          </figure>
-        </Reveal>
+            <p className="mt-5 max-w-lg text-pretty text-sm leading-relaxed text-ink-soft sm:text-base">
+              {hero.description}
+            </p>
+          </Reveal>
+        </div>
+      </div>
+
+      {/* Mobile full-bleed photo band seamlessly feathered into cream */}
+      <div className="relative -mt-2 h-64 w-full overflow-hidden sm:h-80 md:hidden">
+        <img
+          src={hero.image}
+          alt={hero.imageAlt}
+          fetchPriority="high"
+          className="h-full w-full object-cover object-center"
+        />
+        <div
+          className="pointer-events-none absolute inset-x-0 top-0 h-20"
+          style={{
+            background:
+              'linear-gradient(to bottom, #faf7f2 0%, rgba(250,247,242,0.72) 45%, rgba(250,247,242,0) 100%)',
+          }}
+          aria-hidden="true"
+        />
       </div>
     </section>
   )

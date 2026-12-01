@@ -6,23 +6,27 @@ export default function Pillars() {
   const { data } = useCMS()
 
   return (
-    <section className="bg-cream px-4 py-16 sm:px-6 sm:py-20" aria-label="Pilar karakter">
-      <div className="mx-auto max-w-[1440px]">
-        <div className="grid gap-10 lg:grid-cols-[0.7fr_1.3fr] lg:gap-16">
-          <SectionHeading
-            eyebrow="Pendekatan Pendidikan"
-            title="Pembiasaan karakter yang hadir dalam kegiatan harian"
-            subtitle="Pilar digunakan sebagai panduan guru saat merancang aktivitas, berkomunikasi dengan anak, dan bekerja sama dengan orang tua."
-          />
+    <section className="bg-cream px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-24" aria-label="Pilar pendidikan">
+      <div className="mx-auto max-w-7xl">
+        <div className="grid gap-10 lg:grid-cols-[0.68fr_1.32fr] lg:gap-16">
+          <div className="lg:sticky lg:top-28 lg:self-start">
+            <SectionHeading
+              eyebrow="Pendekatan Pendidikan"
+              title="Pembiasaan karakter yang hadir dalam kegiatan harian"
+              subtitle="Pilar ini menjadi panduan guru saat merancang aktivitas belajar, berinteraksi dengan anak, dan bermitra dengan orang tua."
+            />
+          </div>
 
-          <ol className="grid gap-x-10 sm:grid-cols-2">
+          <ol className="grid gap-x-10 gap-y-7 sm:grid-cols-2">
             {data.pillars.map((pillar, index) => (
-              <Reveal as="li" key={pillar.number} delay={index * 45} className="border-t border-primary/15 py-5">
-                <div className="flex gap-4">
-                  <span className="font-heading text-sm font-extrabold text-gold-dark">{pillar.number}</span>
-                  <div>
+              <Reveal as="li" key={pillar.number} delay={index * 45} className="py-1">
+                <div className="flex gap-3.5">
+                  <span className="font-heading text-xs font-extrabold tabular-nums text-gold-dark pt-1">
+                    {pillar.number}
+                  </span>
+                  <div className="min-w-0">
                     <h3 className="font-heading text-base font-extrabold text-primary">{pillar.title}</h3>
-                    <p className="mt-2 text-sm leading-relaxed text-ink-soft">{pillar.description}</p>
+                    <p className="mt-1.5 text-sm leading-relaxed text-ink-soft">{pillar.description}</p>
                   </div>
                 </div>
               </Reveal>

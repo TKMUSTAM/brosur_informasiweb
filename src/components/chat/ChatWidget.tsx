@@ -252,10 +252,10 @@ export default function ChatWidget() {
             </form>
             <div className="mt-2.5 flex items-center justify-between px-1 text-[11px] font-medium text-ink-mute">
               <span className="flex items-center gap-1">
-                <Clock className="h-3 w-3" /> Senin–Jumat, 07.00–15.00 WIB
+                <Clock className="h-3 w-3" /> Senin–Sabtu, 07.00–12.00 WIB
               </span>
               <a
-                href={`https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent('Assalamualaikum, saya ingin bertanya tentang Yayasan Mustam.')}`}
+                href={`https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent('Assalamualaikum, saya ingin bertanya tentang KB & TK Internasional Al Mustam.')}`}
                 target="_blank"
                 rel="noreferrer"
                 className="flex items-center gap-1 font-bold text-primary transition-colors hover:text-primary-light"
@@ -267,25 +267,17 @@ export default function ChatWidget() {
         </div>
       )}
 
-      {/* ===== Tombol buka + Tooltip Callout ===== */}
+      {/* ===== Tombol Chat Ringkas ===== */}
       {!open && (
-        <div className="fixed bottom-6 right-6 z-[70] hidden items-center gap-3 sm:flex">
-          <div className="hidden items-center gap-2 rounded-lg border border-primary/15 bg-white px-3.5 py-2 shadow-soft sm:flex">
-            <span className="h-2 w-2 rounded-full bg-primary-mint" aria-hidden="true" />
-            <span className="text-xs font-bold text-primary">Tanya PPDB &amp; Info Sekolah</span>
-          </div>
-
+        <div className="fixed bottom-5 right-5 z-[60] hidden sm:flex">
           <button
             type="button"
             onClick={() => setOpen(true)}
-            className="chat-pop relative flex h-14 w-14 items-center justify-center rounded-full bg-primary text-white shadow-soft ring-4 ring-white/80 transition-colors hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-            aria-label="Buka Pusat Informasi"
+            className="chat-pop flex h-12 w-12 items-center justify-center rounded-full bg-primary text-white shadow-lift transition-colors hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold"
+            aria-label="Buka Pusat Informasi Sekolah"
             aria-expanded={false}
           >
-            <MessageCircle className="h-6 w-6" />
-            <span className="absolute -top-1 -right-1 flex h-4 w-4 items-center justify-center rounded-full bg-gold text-[10px] font-black text-primary-deep shadow-soft">
-              1
-            </span>
+            <MessageCircle className="h-5 w-5" />
           </button>
         </div>
       )}

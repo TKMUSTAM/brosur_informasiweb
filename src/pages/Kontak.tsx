@@ -44,7 +44,7 @@ export default function Kontak() {
       <PageHeader
         eyebrow="Layanan Informasi &amp; Kontak"
         title="Kami Siap Melayani &amp; Menyambut Anda"
-        description="Punya pertanyaan seputar pendaftaran murid baru (PPDB), kurikulum 5 sentra, atau ingin menjadwalkan kunjungan sekolah langsung? Silakan hubungi kami."
+        description="Punya pertanyaan seputar pendaftaran murid baru (PPDB), Kurikulum Merdeka, atau ingin menjadwalkan kunjungan ke sekolah di Cijengkol, Setu, Bekasi? Silakan hubungi kami."
         crumbs={[{ label: 'Kontak' }]}
       />
 

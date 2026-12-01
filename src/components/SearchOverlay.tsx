@@ -6,18 +6,14 @@ import {
   RiCloseLine,
   RiArrowRightLine,
   RiBookOpenLine,
-  RiNewspaperLine,
   RiHome5Line,
 } from 'react-icons/ri'
-import { FaMosque } from 'react-icons/fa6'
 import type { ComponentType } from 'react'
 
 type IconComp = ComponentType<{ className?: string }>
 
 const groupMeta: Record<SearchResult['group'], { icon: IconComp; label: string; color: string }> = {
   Program: { icon: RiBookOpenLine, label: 'Program', color: 'bg-softgreen text-primary' },
-  Berita: { icon: RiNewspaperLine, label: 'Berita', color: 'bg-softblue text-secondary-dark' },
-  'Konten Islami': { icon: FaMosque, label: 'Konten Islami', color: 'bg-softyellow text-gold-ink' },
   Halaman: { icon: RiHome5Line, label: 'Halaman', color: 'bg-cream-dark text-ink-soft' },
 }
 
@@ -154,7 +150,7 @@ export default function SearchOverlay({ open, onClose }: Props) {
               setActive(0)
             }}
             onKeyDown={onKeyDown}
-            placeholder="Cari program, berita, doa, artikel…"
+            placeholder="Cari program, kurikulum, PPDB, kegiatan murid..."
             className="w-full bg-transparent text-base font-medium text-ink outline-none placeholder:text-ink-mute/60"
             aria-label="Kata kunci pencarian"
             autoComplete="off"
@@ -220,7 +216,7 @@ export default function SearchOverlay({ open, onClose }: Props) {
         ) : (
           <div className="px-5 py-10 text-center">
             <p className="text-sm font-semibold text-ink">Tidak ada hasil untuk “{query}”</p>
-            <p className="mt-1 text-xs text-ink-mute">Coba kata kunci lain, mis. “PPDB”, “doa”, atau “yatim”.</p>
+            <p className="mt-1 text-xs text-ink-mute">Coba kata kunci lain, mis. “PPDB”, “kurikulum”, atau “TK A”.</p>
           </div>
         )}
 

@@ -1,161 +1,112 @@
-import { Compass, CheckCircle2, Heart, ShieldCheck } from 'lucide-react'
-import { RiLightbulbLine } from 'react-icons/ri'
+import { CheckCircle2 } from 'lucide-react'
 import PageHeader from '../components/PageHeader'
 import SectionHeading from '../components/SectionHeading'
 import Reveal from '../components/Reveal'
-import CTASection from '../components/CTASection'
 import { useSEO } from '../hooks/useSEO'
-import { pillars } from '../data/content'
-import PillarCard from '../components/cards/PillarCard'
 import { site } from '../data/site'
 import { useCMS } from '../hooks/useCMS'
 
 const defaultMisi = [
-  'Menyelenggarakan pendidikan anak usia dini (PAUD/TK) Islam berkualitas berpusat pada anak dengan pendekatan kasih sayang dan keteladanan.',
-  'Menanamkan aqidah yang lurus, pembiasaan sholat dhuha, tahfidz Juz 30, serta hafalan doa harian sejak dini.',
-  'Mengembangkan potensi fitrah anak secara holistik: kecerdasan intelektual, kemandirian motorik, dan kepekaan sosial.',
-  'Menyelenggarakan jalur pengajuan bantuan pendidikan bagi anak yatim dan keluarga yang membutuhkan sesuai kemampuan program.',
-  'Membangun kemitraan harmonis dan transparan dengan orang tua sebagai pilar utama pendidikan anak.',
-  'Mengelola yayasan secara amanah, profesional, taat hukum, dan berstandar mutu nasional.',
+  'Menumbuhkan penghayatan terhadap Iman dan Takwa (Imtaq).',
+  'Mendidik anak yang berkarakter kebangsaan dan tanggap terhadap perkembangan Iptek.',
+  'Menggali potensi bakat dan kreativitas anak secara optimal.',
+  'Menumbuhkan rasa cinta tanah air dengan mengedepankan budaya toleransi dan hidup berdampingan.',
+  'Mengembangkan pendidikan dengan berbagai metode dan pendekatan yang efektif.',
+  'Menjadikan sekolah yang unggul dalam mutu dan terwujudnya Profil Pelajar Pancasila.',
 ]
 
-const filosofi = [
+const tujuanSekolah = [
   {
-    icon: Heart,
-    title: 'Mendidik dengan Hati & Kasih Sayang',
-    desc: 'Anak berkembang optimal saat merasa aman, dicintai tanpa syarat, dan dihargai keunikan fitrahnya.',
+    no: '01',
+    title: 'Beriman, Mandiri & Berjiwa Pancasila',
+    desc: 'Membentuk pembelajar sepanjang hayat yang berakhlak mulia, mandiri, peduli, cinta tanah air, dan bangga pada budaya bangsanya.',
   },
   {
-    icon: RiLightbulbLine,
-    title: 'Bermain Bermakna (Playful Learning)',
-    desc: 'Bermain adalah cara alami anak mengeksplorasi ciptaan Allah, mengasah kreativitas, dan membangun logika.',
+    no: '02',
+    title: 'Kreatif, Kritis & Melek Digital',
+    desc: 'Mengembangkan kemampuan berpikir kritis, kreativitas, pemanfaatan teknologi digital secara aman, serta minat dan bakat anak.',
   },
   {
-    icon: Compass,
-    title: 'Keteladanan Nyata (Uswah Hasanah)',
-    desc: 'Nilai-nilai adab paling kuat tertanam melalui figur guru dan orang tua yang konsisten memberi teladan nyata.',
+    no: '03',
+    title: 'Disiplin Ibadah, Sehat & Peduli Lingkungan',
+    desc: 'Meningkatkan budaya disiplin beribadah, kesadaran hidup sehat, wawasan lingkungan, dan kesiapan bermasyarakat.',
   },
 ]
 
 export default function VisiMisi() {
   const { data } = useCMS()
   const vm = data.pageContent.visionMission || {
-    visionText: 'Menjadi lembaga pendidikan Islam unggulan yang melahirkan generasi Qur’ani, beradab, berakhlaqul karimah, dan cerdas holistik, serta membawa manfaat luas bagi umat dan bangsa.',
+    visionText:
+      'Menjadikan sekolah yang ramah anak, berakhlak mulia, berjiwa Pancasila dalam menyiapkan generasi yang tangguh di masa sekarang dan yang akan datang.',
     missionList: defaultMisi,
   }
 
   useSEO({
-    title: `Visi, Misi & 7 Pilar Karakter | ${site.name}`,
-    description: `Visi, misi, dan filosofi pendidikan ${site.name}: membentuk generasi Qur’ani yang beradab, berakhlak mulia, dan cerdas holistik.`,
+    title: `Visi, Misi & Tujuan | ${site.name}`,
+    description: `Visi, misi, dan tujuan pendidikan ${site.name} sesuai KOSP Tahun Pelajaran 2026/2027.`,
     path: '/visi-misi',
   })
 
   return (
     <>
       <PageHeader
-        title="Landasan Arah &amp; Semangat Perjuangan Kami"
-        description="Prinsip dasar yang menuntun setiap kurikulum, interaksi guru, dan kebijakan pendidikan di Yayasan &amp; TK Islam Al-Mustam."
-        crumbs={[{ label: 'Profil Yayasan', href: '/profil' }, { label: 'Visi, Misi & Nilai' }]}
+        title="Visi, Misi &amp; Tujuan Sekolah"
+        description="Arah pendidikan KB & TK Internasional Al Mustam sesuai Kurikulum Operasional Satuan Pendidikan (KOSP) 2026/2027."
+        crumbs={[{ label: 'Profil Sekolah', href: '/profil' }, { label: 'Visi, Misi & Tujuan' }]}
       />
 
       {/* ===== VISI & MISI ===== */}
-      <section className="px-4 py-16 sm:px-6 sm:py-20">
-        <div className="mx-auto max-w-[1440px]">
-          <div className="grid gap-8 lg:grid-cols-2">
-            
-            {/* Box Visi */}
-            <Reveal className="flex flex-col items-start justify-between gap-6 rounded-3xl border border-primary/20 bg-primary p-8 text-white shadow-lift sm:p-12">
+      <section className="px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
+        <div className="mx-auto max-w-7xl">
+          <div className="grid gap-6 lg:grid-cols-2">
+            <Reveal className="flex flex-col justify-between rounded-2xl bg-primary p-7 text-white sm:p-10">
               <div>
-                <h2 className="font-heading text-2xl font-extrabold sm:text-3xl lg:text-4xl">
-                  Visi Yayasan &amp; TK Islam Al-Mustam
-                </h2>
-                <p className="mt-5 text-base leading-relaxed text-white/90 sm:text-lg">
+                <p className="text-xs font-bold uppercase tracking-wider text-gold-light">Visi Sekolah</p>
+                <h2 className="mt-3 font-heading text-2xl font-extrabold leading-snug sm:text-3xl">
                   “{vm.visionText}”
-                </p>
+                </h2>
               </div>
-
-              <div className="flex items-center gap-2 text-xs font-bold text-gold-light">
-                <ShieldCheck className="h-4 w-4" />
-                <span>{site.accreditation}</span>
-              </div>
+              <p className="mt-6 text-xs text-white/70">
+                KB &amp; TK Internasional Al Mustam · KOSP 2026/2027
+              </p>
             </Reveal>
 
-            {/* Box Misi */}
-            <Reveal delay={100} className="flex flex-col items-start gap-6 rounded-3xl border border-primary/10 bg-softgreen/60 p-8 shadow-soft sm:p-12">
-              <div>
-                <h2 className="font-heading text-2xl font-extrabold text-primary sm:text-3xl">
-                  Misi Lembaga
-                </h2>
-              </div>
-
-              <ul className="space-y-3">
+            <Reveal delay={80} className="rounded-2xl bg-softgreen/60 p-7 sm:p-10">
+              <p className="text-xs font-bold uppercase tracking-wider text-gold-dark">Misi Sekolah</p>
+              <ul className="mt-4 space-y-3">
                 {vm.missionList.map((m) => (
-                  <li key={m} className="flex items-start gap-3 text-xs leading-relaxed text-ink sm:text-sm">
-                    <CheckCircle2 className="mt-0.5 h-4.5 w-4.5 shrink-0 text-primary-mint" />
+                  <li key={m} className="flex items-start gap-3 text-sm leading-relaxed text-ink">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary-mint" aria-hidden="true" />
                     <span>{m}</span>
                   </li>
                 ))}
               </ul>
             </Reveal>
-
           </div>
         </div>
       </section>
 
-      {/* ===== FILOSOFI PENDIDIKAN ===== */}
-      <section className="bg-cream px-4 py-16 sm:px-6 sm:py-20" aria-label="Filosofi pendidikan">
-        <div className="mx-auto max-w-[1440px]">
+      {/* ===== TUJUAN PENDIDIKAN (BAB II KOSP) ===== */}
+      <section className="bg-cream px-4 py-12 sm:px-6 sm:py-16 lg:px-8" aria-label="Tujuan pendidikan">
+        <div className="mx-auto max-w-7xl">
           <SectionHeading
-            eyebrow="Filosofi Belajar"
-            title="Cara Kami Memandang &amp; Menumbuhkan Anak"
-            subtitle="Tiga keyakinan mendasar yang mewarnai setiap interaksi guru dan murid setiap hari."
+            eyebrow="Tujuan Satuan Pendidikan"
+            title="Arah Capaian Lulusan Al Mustam"
           />
 
-          <div className="mt-12 grid gap-6 md:grid-cols-3">
-            {filosofi.map((f, i) => (
-              <Reveal key={f.title} delay={i * 100} className="h-full">
-                <div className="flex h-full flex-col justify-between border-t-2 border-gold/60 bg-white p-8 rounded-2xl shadow-soft">
-                  <div>
-                    <span className="flex h-12 w-12 items-center justify-center rounded-xl bg-softgreen text-primary">
-                      <f.icon className="h-6 w-6" />
-                    </span>
-                    <h3 className="mt-5 font-heading text-xl font-extrabold text-primary">{f.title}</h3>
-                    <p className="mt-2.5 text-sm leading-relaxed text-ink-soft">{f.desc}</p>
-                  </div>
+          <div className="mt-8 grid gap-6 md:grid-cols-3">
+            {tujuanSekolah.map((t, i) => (
+              <Reveal key={t.no} delay={i * 70}>
+                <div>
+                  <span className="font-heading text-xs font-extrabold tabular-nums text-gold-dark">{t.no}</span>
+                  <h3 className="mt-1.5 font-heading text-base font-extrabold text-primary sm:text-lg">{t.title}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-ink-soft">{t.desc}</p>
                 </div>
               </Reveal>
             ))}
           </div>
         </div>
       </section>
-
-      {/* ===== 7 PILAR KARAKTER ===== */}
-      <section className="px-4 py-16 sm:px-6 sm:py-20" aria-label="7 Pilar Nilai">
-        <div className="mx-auto max-w-[1440px]">
-          <SectionHeading
-            eyebrow="Karakter Unggulan"
-            title="7 Pilar Nilai yang Ditanamkan Setiap Hari"
-            subtitle="Membentuk murid yang kuat aqidahnya, santun perilakunya, dan tangkas kemandiriannya."
-          />
-
-          <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {pillars.map((p, i) => (
-              <div key={p.number} className={i === 6 ? 'sm:col-span-2 lg:col-span-3 xl:col-span-1' : ''}>
-                <PillarCard index={i} />
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      <CTASection
-        title={<>Mari Wujudkan Generasi Qur’ani Bersama Kami</>}
-        description="Daftarkan ananda di TK Islam Al-Mustam atau konsultasikan kebutuhan pendidikannya sekarang."
-        primaryLabel="Daftar PPDB Online"
-        primaryTo="/ppdb/daftar"
-        secondaryLabel="Hubungi Kami"
-        secondaryTo="/kontak"
-      />
     </>
   )
 }
