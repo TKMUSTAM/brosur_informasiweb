@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, Copy, MessageCircle, ArrowRight, ShieldCheck, User, Users, FileCheck, Upload, Printer, RotateCcw } from 'lucide-react'
-import { Button } from '../Buttons'
+import { Button } from '../ui/Buttons'
 import { useCMS } from '../../hooks/useCMS'
 import { programs as defaultPrograms } from '../../data/programs'
 import { submitPpdbRegistration, uploadPpdbDocument, type PpdbDocumentType } from '../../lib/ppdbApi'

@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
-import { site } from '../data/site'
-import { useCMS } from '../hooks/useCMS'
+import { site } from '../../data/site'
+import { useCMS } from '../../hooks/useCMS'
 import { FaWhatsapp } from 'react-icons/fa6'
 import { RiInformationLine, RiArrowRightLine } from 'react-icons/ri'
 

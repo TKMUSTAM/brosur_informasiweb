@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import { LogoEmblem } from './Logo'
-import Reveal from './Reveal'
-import { RiHome5Line, RiArrowRightSLine } from './icons/PageIcons'
+import Reveal from '../ui/Reveal'
+import { RiHome5Line, RiArrowRightSLine } from '../icons/PageIcons'
 
 type Crumb = { label: string; href?: string }
 

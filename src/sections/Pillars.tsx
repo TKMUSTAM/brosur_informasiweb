@@ -1,5 +1,5 @@
-import SectionHeading from '../components/SectionHeading'
-import Reveal from '../components/Reveal'
+import SectionHeading from '../components/ui/SectionHeading'
+import Reveal from '../components/ui/Reveal'
 import { useCMS } from '../hooks/useCMS'
 
 export default function Pillars() {

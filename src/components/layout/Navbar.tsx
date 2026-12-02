@@ -2,16 +2,16 @@ import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import Logo from './Logo'
 import SearchOverlay from './SearchOverlay'
-import { navItems, type NavItem } from '../data/site'
-import { useCMS } from '../hooks/useCMS'
-import { getPageIcon } from './icons/pageIconUtils'
+import { navItems, type NavItem } from '../../data/site'
+import { useCMS } from '../../hooks/useCMS'
+import { getPageIcon } from '../icons/pageIconUtils'
 import {
   RiSearchLine,
   RiMenu3Line,
   RiCloseLine,
   RiArrowDownSLine,
   RiArrowRightLine,
-} from './icons/PageIcons'
+} from '../icons/PageIcons'
 
 export default function Navbar() {
   const { data } = useCMS()

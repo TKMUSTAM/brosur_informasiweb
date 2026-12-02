@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Home } from 'lucide-react'
 import { useSEO } from '../hooks/useSEO'
-import { LogoEmblem } from '../components/Logo'
+import { LogoEmblem } from '../components/layout/Logo'
 
 export default function NotFound() {
   useSEO({ title: 'Halaman Tidak Ditemukan', path: '/404' })

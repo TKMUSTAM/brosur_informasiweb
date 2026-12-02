@@ -1,8 +1,8 @@
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { Route, Routes, Navigate } from 'react-router-dom'
-import Layout from './components/Layout'
-import PageLoader, { LogoRingSpinner } from './components/PageLoader'
-import BrochurePopup from './components/BrochurePopup'
+import Layout from './components/layout/Layout'
+import PageLoader, { LogoRingSpinner } from './components/layout/PageLoader'
+import BrochurePopup from './components/ui/BrochurePopup'
 import Home from './pages/Home'
 
 const Profil = lazy(() => import('./pages/Profil'))

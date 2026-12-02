@@ -5,7 +5,7 @@ import ProgramsSection from '../sections/ProgramsSection'
 import Curriculum from '../sections/Curriculum'
 import PPDBSection from '../sections/PPDBSection'
 import GallerySection from '../sections/GallerySection'
-import CTASection from '../components/CTASection'
+import CTASection from '../components/ui/CTASection'
 import { useCMS } from '../hooks/useCMS'
 
 export default function Home() {

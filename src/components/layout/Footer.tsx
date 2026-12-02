@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom'
 import Logo from './Logo'
-import { useCMS } from '../hooks/useCMS'
+import { useCMS } from '../../hooks/useCMS'
 import {
   FaLocationDot,
   FaEnvelope,

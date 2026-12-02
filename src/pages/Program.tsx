@@ -1,4 +1,4 @@
-import PageHeader from '../components/PageHeader'
+import PageHeader from '../components/layout/PageHeader'
 import ProgramCard from '../components/cards/ProgramCard'
 import { useSEO } from '../hooks/useSEO'
 import { useCMS } from '../hooks/useCMS'

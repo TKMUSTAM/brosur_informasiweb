@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { RiCheckLine } from 'react-icons/ri'
-import PageHeader from '../components/PageHeader'
-import SectionHeading from '../components/SectionHeading'
-import { ButtonLink } from '../components/Buttons'
+import PageHeader from '../components/layout/PageHeader'
+import SectionHeading from '../components/ui/SectionHeading'
+import { ButtonLink } from '../components/ui/Buttons'
 import { useSEO } from '../hooks/useSEO'
 import { useCMS } from '../hooks/useCMS'
 

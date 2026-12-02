@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react'
 import { X } from 'lucide-react'
-import SectionHeading from '../components/SectionHeading'
+import SectionHeading from '../components/ui/SectionHeading'
 import GalleryCard from '../components/cards/GalleryCard'
-import { ButtonLink } from '../components/Buttons'
-import Reveal from '../components/Reveal'
+import { ButtonLink } from '../components/ui/Buttons'
+import Reveal from '../components/ui/Reveal'
 import { useCMS } from '../hooks/useCMS'
 import type { GalleryItem } from '../types/cms'
 

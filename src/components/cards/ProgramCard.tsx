@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import Reveal from '../Reveal'
+import Reveal from '../ui/Reveal'
 import type { ProgramItem } from '../../types/cms'
 import { RiArrowRightLine } from 'react-icons/ri'
 

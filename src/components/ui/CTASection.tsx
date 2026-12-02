@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import Reveal from './Reveal'
 import { ButtonLink } from './Buttons'
-import { LogoEmblem } from './Logo'
+import { LogoEmblem } from '../layout/Logo'
 
 type Props = {
   badge?: string

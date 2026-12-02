@@ -1,6 +1,6 @@
-import SectionHeading from '../components/SectionHeading'
+import SectionHeading from '../components/ui/SectionHeading'
 import ProgramCard from '../components/cards/ProgramCard'
-import { ButtonLink } from '../components/Buttons'
+import { ButtonLink } from '../components/ui/Buttons'
 import { useCMS } from '../hooks/useCMS'
 
 export default function ProgramsSection() {

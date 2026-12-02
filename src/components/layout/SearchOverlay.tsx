@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { searchAll, type SearchResult } from '../data/searchIndex'
+import { searchAll, type SearchResult } from '../../data/searchIndex'
 import {
   RiSearchLine,
   RiCloseLine,

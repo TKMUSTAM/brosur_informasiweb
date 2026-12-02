@@ -1,5 +1,5 @@
-import PageHeader from '../components/PageHeader'
-import SectionHeading from '../components/SectionHeading'
+import PageHeader from '../components/layout/PageHeader'
+import SectionHeading from '../components/ui/SectionHeading'
 import { useSEO } from '../hooks/useSEO'
 import {
   assessmentAndEvents,

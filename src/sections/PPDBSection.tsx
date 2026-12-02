@@ -1,7 +1,7 @@
 import { FaWhatsapp } from 'react-icons/fa6'
-import SectionHeading from '../components/SectionHeading'
-import Reveal from '../components/Reveal'
-import { ButtonLink } from '../components/Buttons'
+import SectionHeading from '../components/ui/SectionHeading'
+import Reveal from '../components/ui/Reveal'
+import { ButtonLink } from '../components/ui/Buttons'
 import { useCMS } from '../hooks/useCMS'
 
 const timeline = [

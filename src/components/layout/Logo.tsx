@@ -1,5 +1,5 @@
 import { Link } from 'react-router-dom'
-import { site } from '../data/site'
+import { site } from '../../data/site'
 
 /**
  * Logo Resmi KB & TK Mandiri / Internasional Al Mustam.

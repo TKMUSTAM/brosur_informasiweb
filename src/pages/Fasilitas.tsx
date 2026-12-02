@@ -1,6 +1,6 @@
-import PageHeader from '../components/PageHeader'
-import Reveal from '../components/Reveal'
-import Icon from '../components/Icon'
+import PageHeader from '../components/layout/PageHeader'
+import Reveal from '../components/ui/Reveal'
+import Icon from '../components/ui/Icon'
 import { useSEO } from '../hooks/useSEO'
 import { useCMS } from '../hooks/useCMS'
 

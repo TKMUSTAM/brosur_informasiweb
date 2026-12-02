@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ArrowUp, Clock, MessageCircle, Phone, X } from 'lucide-react'
-import { LogoEmblem } from '../Logo'
+import { LogoEmblem } from '../layout/Logo'
 import { typingDelay } from '../../lib/chatEngine'
 import { askAssistant, type ChatMessage } from '../../lib/aiChat'
 import { quickReplies, type ChatLink } from '../../data/faq'

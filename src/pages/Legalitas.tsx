@@ -1,5 +1,5 @@
-import PageHeader from '../components/PageHeader'
-import Reveal from '../components/Reveal'
+import PageHeader from '../components/layout/PageHeader'
+import Reveal from '../components/ui/Reveal'
 import { useSEO } from '../hooks/useSEO'
 import { legalitas } from '../data/content'
 import { site } from '../data/site'
