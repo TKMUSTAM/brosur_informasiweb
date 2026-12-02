@@ -27,11 +27,6 @@ const defaultMilestones = [
     desc: 'Menerapkan Kurikulum Merdeka yang terintegrasi muatan diniyah dan metode sentra (BCCT), dilengkapi ruang kelas ber-AC dan playground outdoor.',
   },
   {
-    year: '2022',
-    title: 'Pengembangan Program Dukungan Pendidikan',
-    desc: 'Yayasan mulai mengembangkan jalur bantuan pendidikan bagi anak yatim dan keluarga yang membutuhkan.',
-  },
-  {
     year: '2026',
     title: 'Penguatan Mutu dan Layanan Pendidikan',
     desc: 'Sekolah melanjutkan pengembangan program, tata kelola, dan layanan informasi bagi keluarga.',
@@ -83,12 +78,12 @@ export default function Sejarah() {
       </section>
 
       <CTASection
-        title={<>Menjadi Bagian dari Jejak Kebaikan Ini</>}
-        description="Daftarkan ananda atau berkontribusi dalam program beasiswa yatim untuk generasi yang lebih baik."
+        title={<>Menjadi Bagian dari Keluarga Besar Al-Mustam</>}
+        description="Daftarkan ananda di TK Islam Al-Mustam atau jadwalkan kunjungan langsung ke lingkungan sekolah kami."
         primaryLabel="Daftar PPDB Online"
         primaryTo="/ppdb/daftar"
-        secondaryLabel="Program Orang Tua Asuh"
-        secondaryTo="/yatim/orangtua-asuh"
+        secondaryLabel="Hubungi Sekolah"
+        secondaryTo="/kontak"
       />
     </>
   )

@@ -83,6 +83,7 @@ export const TITLE_ICON_MAP: Record<string, IconComponent> = {
   'agenda': RiCalendar2Line,
   'kajian': FaMosque,
   'galeri': RiImageLine,
+  'kegiatan': RiImageLine,
   'foto': RiImageLine,
   'doa': FaHandsPraying,
   'sholat': FaClock,

@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 
-const BASE_TITLE = 'Yayasan Mustam'
+const BASE_TITLE = 'KB & TK Internasional Al Mustam'
 const BASE_DESC =
-  'Yayasan Pendidikan Islam yang menaungi TPA, KB, TK A, TK B serta program pendidikan dan pembinaan yatim piatu.'
+  'Kelompok Bermain (KB) dan Taman Kanak-Kanak Internasional Al Mustam (Yayasan Rumah Neduh Al Mustam), Desa Cijengkol, Kec. Setu, Kab. Bekasi.'
 
 type SEOOptions = {
   title: string

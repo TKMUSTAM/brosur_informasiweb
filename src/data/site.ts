@@ -1,32 +1,32 @@
 // ============================================================
-// IDENTITAS & DATA UTAMA YAYASAN & TK ISLAM AL-MUSTAM
+// IDENTITAS & DATA UTAMA KB & TK INTERNASIONAL AL MUSTAM
 // ============================================================
 
 export const site = {
-  name: 'Yayasan & TK Islam Al-Mustam',
-  shortName: 'TK Islam Al-Mustam',
-  legalName: 'Yayasan Pendidikan Islam Al-Mustam',
-  tagline: 'Membentuk Generasi Qur’ani, Beradab, & Cerdas Holistik',
+  name: 'KB & TK Internasional Al Mustam',
+  shortName: 'KB & TK Al Mustam',
+  legalName: 'Yayasan Rumah Neduh Al Mustam',
+  tagline: 'Ramah Anak, Berakhlak Mulia, & Berjiwa Pancasila',
   description:
-    'Informasi program Playgroup (KB), TK A, TK B, TPA Tahfidz, kegiatan sekolah, PPDB, serta bantuan pendidikan yatim dan dhuafa.',
-  accreditation: 'Terakreditasi A',
-  npsn: '69876543',
-  skKemenkumham: 'AHU-0012345.AH.01.04.Tahun 2016',
-  izinOperasional: '421.1/1234-Disdik/2018',
+    'Kelompok Bermain (KB) dan Taman Kanak-Kanak Internasional Al Mustam di bawah naungan Yayasan Rumah Neduh Al Mustam, Kabupaten Bekasi. Menerapkan Kurikulum Merdeka PAUD, BTQ & Juz ’Amma, STEAM, serta Proyek P5.',
+  accreditation: 'Kurikulum Merdeka PAUD',
+  npsn: 'Kab. Bekasi',
+  skKemenkumham: 'Yayasan Rumah Neduh Al Mustam',
+  izinOperasional: 'Dinas Pendidikan Kabupaten Bekasi',
   foundedYear: 2016,
 
   contact: {
-    address: 'Jl. Pendidikan Islam No. 17, Kel. Melati Putih, Jakarta Selatan',
-    addressShort: 'Jl. Pendidikan Islam No. 17, Jakarta Selatan',
+    address: 'Jl. Sengon Raya No. 73B, Kp. Lubang Buaya, Desa Cijengkol, Kec. Setu, Kab. Bekasi 17320',
+    addressShort: 'Jl. Sengon Raya No. 73B, Cijengkol, Kec. Setu, Kab. Bekasi',
     phone: '+62 21 8765 4321',
     whatsapp: '6281234567890',
     whatsappDisplay: '0812-3456-7890',
-    email: 'info@yayasanmustam.id',
-    emailAdm: 'ppdb@yayasanmustam.id',
+    email: 'info@almustam.sch.id',
+    emailAdm: 'ppdb@almustam.sch.id',
   },
 
-  hours: 'Senin – Jumat: 07.15 – 15.00 WIB',
-  schoolHours: '07.15 – 11.30 WIB (KB, TK A, TK B)',
+  hours: 'Senin – Sabtu: 07.00 – 12.00 WIB',
+  schoolHours: 'Sesi Pagi 07.00 – 10.00 WIB | Sesi Siang 09.00 – 12.00 WIB',
 
   social: {
     instagram: 'https://instagram.com/yayasanmustam',
@@ -35,8 +35,8 @@ export const site = {
   },
 
   mapsEmbed:
-    'https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d126920.28318783422!2d106.759478!3d-6.2297465!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e69f3e800000001%3A0x123456789abcdef!2sJakarta!5e0!3m2!1sid!2sid!4v1700000000000!5m2!1sid!2sid',
-  mapsLink: 'https://maps.google.com/?q=Yayasan+Pendidikan+Islam+Al-Mustam',
+    'https://maps.google.com/maps?q=Jl.+Sengon+Raya+No.+73B,+Cijengkol,+Setu,+Kabupaten+Bekasi&t=&z=15&ie=UTF8&iwloc=&output=embed',
+  mapsLink: 'https://maps.google.com/?q=Jl.+Sengon+Raya+No.+73B,+Cijengkol,+Setu,+Kabupaten+Bekasi',
 }
 
 // ============================================================
@@ -62,48 +62,37 @@ export const navItems: NavItem[] = [
     label: 'Profil',
     href: '/profil',
     children: [
-      { label: 'Tentang Yayasan & TK', href: '/profil', desc: 'Profil lengkap, nilai keislaman & komitmen mutu' },
-      { label: 'Visi, Misi & 7 Pilar Karakter', href: '/visi-misi', desc: 'Arah perjuangan & pembentukan akhlaqul karimah' },
-      { label: 'Sejarah Perjalanan', href: '/sejarah', desc: 'Jejak langkah pengabdian sejak 2016' },
-      { label: 'Pendidik & Struktur Organisasi', href: '/organisasi', desc: 'Dewan pembina, kepala sekolah, dan tenaga pendidik' },
-      { label: 'Legalitas & Akreditasi A', href: '/legalitas', desc: 'SK Kemenkumham, NPSN, & izin operasional resmi', badge: 'Akreditasi A' },
-      { label: 'Fasilitas Kampus', href: '/fasilitas', desc: 'Ruang belajar, area bermain, dan fasilitas pendukung' },
+      { label: 'Tentang Sekolah', href: '/profil', desc: 'Profil KB & TK Internasional Al Mustam & Yayasan Rumah Neduh' },
+      { label: 'Visi, Misi & Tujuan', href: '/visi-misi', desc: 'Arah pendidikan ramah anak, Imtaq, Iptek & Pancasila' },
+      { label: 'Pendidik & Struktur', href: '/organisasi', desc: 'Kepala sekolah & guru kelas berpendidikan S1' },
+      { label: 'Fasilitas Sekolah', href: '/fasilitas', desc: '5 ruang kelas, halaman 300 m², ruang bermain, UKS & tempat ibadah' },
+      { label: 'Legalitas & Landasan', href: '/legalitas', desc: 'Penyelenggaraan PAUD resmi di Kabupaten Bekasi' },
     ],
   },
   {
     label: 'Pendidikan',
     href: '/program',
     children: [
-      { label: 'Semua Jenjang Kelas', href: '/program', desc: 'Ikhtisar jenjang KB, TK A, TK B, dan TPA' },
-      { label: 'Playgroup / KB (3–4 Tahun)', href: '/program/kb', desc: 'Stimulasi sensori-motorik & sosialisasi ceria' },
-      { label: 'TK A (4–5 Tahun)', href: '/program/tk-a', desc: 'Kemandirian, tahfidz awal & literasi konkret' },
-      { label: 'TK B Persiapan SD (5–6 Tahun)', href: '/program/tk-b', desc: 'Kesiapan belajar, kemandirian, dan adab untuk transisi ke SD' },
-      { label: 'TPA & Tahfidz Cilik', href: '/program/tpa', desc: 'Bimbingan baca Al-Qur’an metode Tilawati' },
-      { label: 'Kurikulum & 5 Sentra Belajar', href: '/kurikulum', desc: 'Metode BCCT, jadwal rutinitas & kompetensi' },
+      { label: 'Semua Jenjang Kelas', href: '/program', desc: 'Ikhtisar Kelompok Bermain (KB), Kelompok A, dan Kelompok B' },
+      { label: 'Kelompok Bermain / KB (3–4 Th)', href: '/program/kb', desc: 'Stimulasi sensori-motorik, kemandirian & sosialisasi ceria' },
+      { label: 'Kelompok A (4–5 Tahun)', href: '/program/tk-a', desc: 'Kurikulum Merdeka Fase Fondasi, BTQ & literasi awal' },
+      { label: 'Kelompok B Persiapan SD (5–6 Th)', href: '/program/tk-b', desc: 'Kesiapan masuk SD, literasi-numerasi, STEAM & Proyek P5' },
+      { label: 'Kurikulum & Pembiasaan', href: '/kurikulum', desc: 'Kurikulum Merdeka, STEAM, P5, Ekskul & Jadwal Harian' },
     ],
   },
   {
     label: 'PPDB 2026/2027',
     href: '/ppdb',
     children: [
-      { label: 'Informasi & Alur PPDB', href: '/ppdb', desc: 'Tahapan pendaftaran, gelombang & kuota kelas' },
-      { label: 'Rincian Biaya & Syarat', href: '/ppdb#biaya', desc: 'Transparansi uang pangkal, SPP & formulir', badge: 'Transparan' },
-      { label: 'Formulir Pendaftaran Online', href: '/ppdb/daftar', desc: 'Isi data calon siswa dan unggah berkas pendaftaran', badge: 'Dibuka' },
-      { label: 'Cek Status Pendaftaran', href: '/ppdb/status', desc: 'Pantau hasil verifikasi berkas dan jadwal wawancara' },
-      { label: 'Bantuan Pendidikan Yatim & Dhuafa', href: '/yatim', desc: 'Dukungan biaya sesuai hasil verifikasi dan ketersediaan program' },
+      { label: 'Info & Alur PPDB', href: '/ppdb' },
+      { label: 'Biaya & Syarat', href: '/ppdb#biaya' },
+      { label: 'Daftar Online', href: '/ppdb/daftar' },
+      { label: 'Cek Status', href: '/ppdb/status' },
     ],
   },
   {
-    label: 'Khazanah & Aktivitas',
-    href: '/berita',
-    children: [
-      { label: 'Berita & Agenda Kegiatan', href: '/berita', desc: 'Kabar terbaru dan dokumentasi acara sekolah' },
-      { label: 'Galeri Foto Aktivitas', href: '/galeri', desc: 'Dokumentasi kegiatan belajar, ibadah & outing' },
-      { label: 'Khazanah Islami & Parenting', href: '/konten-islami', desc: 'Mutiara hadits adab & artikel parenting Nabawi' },
-      { label: 'Kumpulan Doa Harian Murid', href: '/doa', desc: 'Teks Arab berharakat, transliterasi & arti' },
-      { label: 'Jadwal Sholat Real-Time', href: '/jadwal-sholat', desc: 'Jadwal waktu sholat harian akurat' },
-      { label: 'Program Orang Tua Asuh', href: '/yatim/orangtua-asuh', desc: 'Menjadi wali asuh bagi murid yatim binaan' },
-    ],
+    label: 'Kegiatan Murid',
+    href: '/galeri',
   },
   { label: 'Kontak', href: '/kontak' },
 ]

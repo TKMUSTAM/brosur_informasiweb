@@ -7,24 +7,23 @@ export default function ProgramsSection() {
   const { data } = useCMS()
   const programs = data.programs
   return (
-    <section className="border-b border-primary/10 bg-white px-4 py-16 sm:px-6 sm:py-20" aria-label="Program pendidikan">
-      <div className="mx-auto max-w-[1440px]">
-        <SectionHeading
-          eyebrow="Program Pendidikan"
-          title="Temukan Program Belajar yang Sesuai untuk Buah Hati"
-          subtitle="Program pendidikan dirancang untuk mengembangkan kemampuan anak sekaligus membangun karakter Islami."
-        />
+    <section className="bg-white px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-24" aria-label="Program pendidikan">
+      <div className="mx-auto max-w-7xl">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+          <SectionHeading
+            eyebrow="Jenjang Pendidikan"
+            title="Program Belajar KB &amp; TK Internasional Al Mustam"
+            subtitle="Disesuaikan dengan tahap tumbuh kembang anak dari Kelompok Bermain hingga persiapan masuk SD."
+          />
+          <ButtonLink to="/program" variant="soft" size="md" withArrow className="shrink-0 self-start sm:self-auto">
+            Lihat Semua Program
+          </ButtonLink>
+        </div>
 
-        <div className="mt-10 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+        <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
           {programs.map((p, i) => (
             <ProgramCard key={p.slug} program={p} index={i} />
           ))}
-        </div>
-
-        <div className="mt-12 text-center">
-          <ButtonLink to="/program" variant="soft" size="lg" withArrow>
-            Lihat Semua Program
-          </ButtonLink>
         </div>
       </div>
     </section>

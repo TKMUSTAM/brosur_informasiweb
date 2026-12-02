@@ -3,63 +3,39 @@
 // Yayasan & TK Islam Al-Mustam
 // ============================================================
 
-// ===== 7 PILAR KARAKTER UNGGULAN AL-MUSTAM =====
+// ===== 4 FOKUS PENDIDIKAN KB & TK INTERNASIONAL AL MUSTAM =====
 export const pillars = [
   {
     number: '01',
-    title: 'Adab & Akhlaqul Karimah',
-    icon: 'heart',
-    color: 'red' as const,
-    description:
-      'Menanamkan pembiasaan 5S (Senyum, Salam, Sapa, Sopan, Santun), adab makan duduk, menghormati orang tua dan menyayangi sesama teman sejak usia dini.',
-  },
-  {
-    number: '02',
-    title: 'Tahfidz & Cinta Al-Qur’an',
+    title: 'Ibadah & Akhlak Harian',
     icon: 'quran',
     color: 'green' as const,
     description:
-      'Metode Tilawati yang ramah anak, melafalkan makhraj dengan benar, hafalan surat-surat pendek Juz 30, serta pengenalan kisah teladan para Nabi.',
+      'Pembiasaan BTQ, hafalan doa harian, surat pendek Juz ’Amma, dan sikap santun kepada orang tua, guru, dan teman.',
+  },
+  {
+    number: '02',
+    title: 'Belajar Ramah Anak',
+    icon: 'heart',
+    color: 'red' as const,
+    description:
+      'Belajar sambil bermain sesuai minat dan usia anak bersama guru S1 tanpa tekanan akademik yang kaku.',
   },
   {
     number: '03',
-    title: 'Aqidah Shahihah & Ibadah',
-    icon: 'star',
-    color: 'gold' as const,
-    description:
-      'Mengenal Allah SWT melalui keindahan ciptaan-Nya, praktik sholat dhuha berjamaah setiap pagi, wudhu tertib, dan hafalan doa harian.',
-  },
-  {
-    number: '04',
-    title: 'Kemandirian & Disiplin Diri',
-    icon: 'leaf',
-    color: 'green' as const,
-    description:
-      'Melatih toilet training mandiri, merapikan mainan sendiri, memakai sepatu, dan kemampuan menyelesaikan masalah secara percaya diri.',
-  },
-  {
-    number: '05',
-    title: 'Literasi & Numerasi Sensori',
+    title: 'Siap Masuk SD',
     icon: 'book',
     color: 'blue' as const,
     description:
-      'Kesiapan membaca dan berhitung tanpa paksaan melalui alat peraga edukatif konkret (APE), bermain peran, sains eksplorasi, dan dongeng interaktif.',
+      'Latihan membaca, berhitung, dan eksperimen sederhana setiap hari agar anak percaya diri memasuki jenjang SD.',
   },
   {
-    number: '06',
-    title: 'Bilingual Daily Phrases',
-    icon: 'message',
+    number: '04',
+    title: 'Kreatif & Hidup Sehat',
+    icon: 'leaf',
     color: 'gold' as const,
     description:
-      'Pembiasaan percakapan harian kosakata sederhana Bahasa Arab dan Bahasa Inggris dalam sapaan, doa, dan instruksi kelas yang menyenangkan.',
-  },
-  {
-    number: '07',
-    title: 'Kepedulian & Sedekah Subuh',
-    icon: 'hands',
-    color: 'red' as const,
-    description:
-      'Mengasah empati sosial sejak kecil lewat kencleng Sedekah Subuh Jumat Berkah, berbagi makanan sehat, dan program santunan sahabat yatim.',
+      'Mengasah bakat lewat menyanyi, menari, dan proyek karya, serta membiasakan hidup bersih dan peduli lingkungan.',
   },
 ]
 
@@ -216,115 +192,95 @@ export const islamicArticles = [
   },
 ]
 
-// ===== STRUKTUR ORGANISASI & TENAGA PENDIDIK =====
+// ===== STRUKTUR ORGANISASI & TENAGA PENDIDIK (KOSP 2026/2027) =====
 export const organization = [
   {
-    role: 'Pembina Yayasan',
-    name: 'KH. Ahmad Mustam, S.Ag., M.Pd.I.',
-    note: 'Pembina Lembaga & Pengembangan Pendidikan Islam',
+    role: 'Yayasan Penaung',
+    name: 'Yayasan Rumah Neduh Al Mustam',
+    note: 'Pengelola Kelembagaan, Sarana Prasarana & Pengembangan Pendidikan',
   },
   {
-    role: 'Ketua Pengurus Yayasan',
-    name: 'Ustadz Fauzan Hakim, M.Ed.',
-    note: 'Pengelolaan Kelembagaan & Pengembangan Kurikulum',
+    role: 'Kepala Sekolah',
+    name: 'Kepala KB & TK Internasional Al Mustam',
+    note: 'Pendidikan S1 • Supervisi Pembelajaran & Manajemen Satuan PAUD',
   },
   {
-    role: 'Kepala Sekolah TK Islam Al-Mustam',
-    name: 'Ustadzah Siti Maryam, S.Pd. PAUD',
-    note: 'Manajemen Satuan PAUD & Pendampingan Akademik',
+    role: 'Tim Guru Kelompok A (A1 – A3)',
+    name: '3 Guru Kelas Kelompok A',
+    note: 'Seluruhnya Berpendidikan S1 • Pendampingan Anak Usia 4–5 Tahun',
   },
   {
-    role: 'Koordinator Tahfidz & TPA',
-    name: 'Ustadz Abdul Rauf, S.Q.',
-    note: 'Bimbingan Tahsin Tilawati & Murojaah Juz 30',
+    role: 'Tim Guru Kelompok B (B1 – B4)',
+    name: '4 Guru Kelas Kelompok B',
+    note: 'Seluruhnya Berpendidikan S1 • Persiapan Transisi SD Usia 5–6 Tahun',
   },
   {
-    role: 'Konselor Tumbuh Kembang Anak',
-    name: 'Nanda Safitri, M.Psi., Psikolog',
-    note: 'Observasi Kesiapan Belajar & Konsultasi Wali Murid',
-  },
-  {
-    role: 'Koordinator Program Sosial & Beasiswa Yatim',
-    name: 'Ustadzah Laila Nurfadilah, S.Sos.',
-    note: 'Verifikasi Berkas & Pendampingan Penerima Bantuan Pendidikan',
-  },
-  {
-    role: 'Bendahara & Administrasi Yayasan',
-    name: 'Hj. Rina Marlina, S.E.',
-    note: 'Tata Kelola Administrasi Keuangan & Pelaporan Berkala',
+    role: 'Tim Pengembang Kurikulum & Komite',
+    name: 'TPK & Komite Sekolah Al Mustam',
+    note: 'Penyusunan KOSP, Evaluasi Berkala & Kemitraan Wali Murid',
   },
 ]
 
-// ===== LEGALITAS DAN AKREDITASI RESMI =====
+// ===== LEGALITAS DAN LANDASAN PENYELENGGARAAN =====
 export const legalitas = [
   {
-    title: 'Akreditasi Sekolah',
-    value: 'Peringkat A',
-    note: 'BAN PAUD & PNF Kemendikbudristek RI',
+    title: 'Satuan Pendidikan Resmi',
+    value: 'KB & TK Internasional Al Mustam',
+    note: 'Penyelenggara PAUD di Desa Cijengkol, Kec. Setu, Kab. Bekasi',
   },
   {
-    title: 'Nomor Pokok Sekolah Nasional (NPSN)',
-    value: '69876543',
-    note: 'Kementerian Pendidikan Dasar dan Menengah RI',
+    title: 'Yayasan Penaung',
+    value: 'Yayasan Rumah Neduh Al Mustam',
+    note: 'Lembaga pengelola pendidikan anak usia dini dan pembinaan Al-Qur’an',
   },
   {
-    title: 'Akta Notaris Pendirian',
-    value: 'No. 17 Tanggal 14 April 2016',
-    note: 'Akta Pendirian Yayasan Pendidikan Islam Al-Mustam',
+    title: 'Kurikulum Berlaku',
+    value: 'Kurikulum Merdeka PAUD (KOSP 2026/2027)',
+    note: 'Mengacu Permendikbudristek No. 56/M/2022 & Fase Fondasi PAUD',
   },
   {
-    title: 'SK Kemenkumham RI',
-    value: 'AHU-0012345.AH.01.04 Tahun 2016',
-    note: 'Direktorat Jenderal Administrasi Hukum Umum',
-  },
-  {
-    title: 'Izin Operasional Lembaga',
-    value: 'No. 421.1/1234-Disdik/2018',
-    note: 'Dinas Pendidikan Provinsi DKI Jakarta',
-  },
-  {
-    title: 'Rekening Resmi Yayasan',
-    value: 'Bank Syariah Indonesia (BSI): 1234-5678-90',
-    note: 'a.n. Yayasan Pendidikan Islam Al-Mustam',
+    title: 'Pembinaan & Pengawasan',
+    value: 'Dinas Pendidikan Kabupaten Bekasi',
+    note: 'Bidang Pembinaan PAUD dan PNF Kabupaten Bekasi',
   },
 ]
 
-// ===== FASILITAS KAMPUS RAMAH ANAK =====
+// ===== FASILITAS SEKOLAH (TABEL 5.1 KOSP 2026/2027) =====
 export const fasilitas = [
   {
     icon: 'mosque',
-    title: 'Ruang Kelas Sentra & Ber-AC',
-    desc: 'Ruang kelas ber-AC dengan sirkulasi udara baik, meja kursi ergonomis ramah anak, dan alat peraga edukatif per sentra.',
-    tag: 'Fasilitas Utama',
-  },
-  {
-    icon: 'quran',
-    title: 'Musholla Anak Al-Mustam',
-    desc: 'Musholla bernuansa hangat dengan karpet bersih, tempat wudhu ketinggian anak, dan perlengkapan ibadah.',
-    tag: 'Spiritual',
+    title: '5 Ruang Kelas Nyaman (@ 32 m²)',
+    desc: 'Lima ruang kelas dalam kondisi baik, tertata ramah anak, dilengkapi Alat Peraga Edukatif (APE), laptop, dan konten belajar digital.',
+    tag: '5 Ruangan',
   },
   {
     icon: 'blocks',
-    title: 'Area Bermain Luar & Kebun Edukasi',
-    desc: 'Area bermain luar ruang dengan lantai peredam benturan, perosotan, ayunan, permainan keseimbangan, dan kebun pengamatan tanaman.',
-    tag: 'Motorik & Fisik',
-  },
-  {
-    icon: 'book',
-    title: 'Pojok Literasi & Perpustakaan Mini',
-    desc: 'Koleksi buku cerita Islami bergambar, kisah nabi, ensiklopedia sains anak, dan ruang baca yang nyaman.',
-    tag: 'Literasi',
+    title: 'Halaman Bermain Luas (300 m²)',
+    desc: 'Area bermain outdoor seluas 300 m² di lingkungan perumahan yang rindang, berpenghijauan, dan aman dari banjir.',
+    tag: '300 m² Outdoor',
   },
   {
     icon: 'palette',
-    title: 'Sentra Seni & Kreativitas',
-    desc: 'Ruang aktivitas seni untuk melukis, melipat origami, meronce, kolase bahan alam, dan pengenalan alat musik perkusi.',
-    tag: 'Seni & Ekspresi',
+    title: 'Ruang Bermain Indoor (32 m²)',
+    desc: 'Ruang bermain dalam ruangan untuk aktivitas motorik, seni, menyanyi, menari, dan eksplorasi kelompok.',
+    tag: 'Indoor Play',
+  },
+  {
+    icon: 'quran',
+    title: 'Tempat Ibadah (300 m²)',
+    desc: 'Sarana ibadah luas untuk pembiasaan BTQ, hafalan doa sehari-hari, Juz ’Amma, dan kegiatan keagamaan sekolah.',
+    tag: 'Spiritual',
+  },
+  {
+    icon: 'book',
+    title: 'Perpustakaan & Media Digital',
+    desc: 'Ruang perpustakaan anak, akses internet/WiFi, serta perangkat media belajar digital untuk menunjang literasi dan STEAM.',
+    tag: 'Literasi & Digital',
   },
   {
     icon: 'users',
-    title: 'Ruang UKS & Konsultasi Wali Murid',
-    desc: 'Ruang pemeriksaan kesehatan berkala, pengukur tinggi dan berat badan anak, serta ruang pertemuan orang tua dan guru.',
-    tag: 'Kesehatan',
+    title: 'Ruang UKS & Fasilitas Pendukung',
+    desc: 'Dilengkapi Ruang UKS, Ruang Guru, Ruang Kepala Sekolah, Tata Usaha, Dapur, air bersih PDAM, serta toilet siswa dan guru.',
+    tag: 'Kesehatan & Layanan',
   },
 ]

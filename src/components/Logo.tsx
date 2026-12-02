@@ -2,40 +2,27 @@ import { Link } from 'react-router-dom'
 import { site } from '../data/site'
 
 /**
- * Logo Yayasan & TK Islam Al-Mustam — Lambang kubah Islam, buku Al-Qur'an, dan bintang cahaya.
+ * Logo Resmi KB & TK Mandiri / Internasional Al Mustam.
  */
-export function LogoEmblem({ size = 42, light = false }: { size?: number; light?: boolean }) {
+export function LogoEmblem({ size = 44, light = false }: { size?: number; light?: boolean }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-      <rect width="64" height="64" rx="18" fill={light ? '#FFFFFF' : '#0F4435'} />
-      {/* Ornamen Kubah & Bintang */}
-      <path
-        d="M32 12C24.5 12 18.5 18 18.5 25.5V30H15V44C15 46.2 16.8 48 19 48H45C47.2 48 49 46.2 49 44V30H45.5V25.5C45.5 18 39.5 12 32 12Z"
-        fill={light ? '#0F4435' : '#E5B235'}
-        opacity={light ? 0.95 : 1}
-      />
-      {/* Kitab / Rehal */}
-      <path
-        d="M25 35C28 33 32 34 32 34C32 34 36 33 39 35V42C36 40 32 41 32 41C32 41 28 40 25 42V35Z"
-        fill={light ? '#E5B235' : '#FFFFFF'}
-      />
-      {/* Bintang Nur */}
-      <circle cx="32" cy="22" r="3" fill={light ? '#E5B235' : '#FAF7F2'} />
-    </svg>
+    <img
+      src="/images/logo-almustam.png"
+      alt=""
+      aria-hidden="true"
+      width={size}
+      height={size}
+      className={`object-contain select-none ${light ? 'drop-shadow-[0_2px_6px_rgba(0,0,0,0.28)]' : ''}`}
+      style={{ width: size, height: size }}
+    />
   )
 }
 
 export default function Logo({ light = false, compact = false }: { light?: boolean; compact?: boolean }) {
   return (
-    <Link to="/" className="group flex items-center gap-3" aria-label={`${site.name}: Beranda`}>
+    <Link to="/" className="group flex items-center gap-2.5" aria-label={`${site.name}: Beranda`}>
       <span className="relative shrink-0">
-        <span
-          aria-hidden="true"
-          className={`absolute -inset-1.5 rounded-2xl blur-md transition-opacity duration-300 group-hover:opacity-100 ${
-            light ? 'bg-gold/25 opacity-30' : 'bg-gold/25 opacity-0'
-          }`}
-        />
-        <LogoEmblem size={compact ? 36 : 42} light={light} />
+        <LogoEmblem size={compact ? 38 : 44} light={light} />
       </span>
       <span
         className={`font-heading text-base sm:text-lg font-black tracking-tight transition-colors ${
