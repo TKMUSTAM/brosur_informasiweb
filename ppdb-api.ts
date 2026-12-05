@@ -38,6 +38,12 @@ type RegistrationInput = {
   birthDate?: unknown;
   gender?: unknown;
   address?: unknown;
+  kelurahan?: unknown;
+  kecamatan?: unknown;
+  kabupatenKota?: unknown;
+  latitude?: unknown;
+  longitude?: unknown;
+  locationMapsUrl?: unknown;
   previousSchool?: unknown;
   program?: unknown;
   track?: unknown;
@@ -45,6 +51,9 @@ type RegistrationInput = {
   parentMother?: unknown;
   fatherNik?: unknown;
   motherNik?: unknown;
+  fatherOccupation?: unknown;
+  motherOccupation?: unknown;
+  monthlyIncome?: unknown;
   familyCardNumber?: unknown;
   medicalNotes?: unknown;
   whatsapp?: unknown;
@@ -67,6 +76,12 @@ type NormalizedRegistration = {
   birthDate: string;
   gender: "L" | "P";
   address: string | null;
+  kelurahan: string | null;
+  kecamatan: string | null;
+  kabupatenKota: string | null;
+  latitude: number | null;
+  longitude: number | null;
+  locationMapsUrl: string | null;
   previousSchool: string | null;
   program: string;
   track: "Reguler" | "Beasiswa Yatim & Dhuafa";
@@ -74,6 +89,9 @@ type NormalizedRegistration = {
   parentMother: string | null;
   fatherNik: string | null;
   motherNik: string | null;
+  fatherOccupation: string | null;
+  motherOccupation: string | null;
+  monthlyIncome: string;
   guardianNik: string | null;
   familyCardNumber: string | null;
   medicalNotes: string | null;
@@ -183,6 +201,22 @@ function normalizeCustomFields(raw: unknown): Record<string, string | boolean> {
   return result;
 }
 
+function parseCoord(value: unknown, min: number, max: number): number | null {
+  if (value === null || value === undefined || value === "") return null;
+  const num = typeof value === "number" ? value : Number(String(value).trim());
+  if (!Number.isFinite(num) || num < min || num > max) return null;
+  return Number(num.toFixed(7));
+}
+
+function extractCoordsFromText(text: string): { lat: number; lng: number } | null {
+  const match = text.match(/(-?\d{1,2}\.\d{3,10})\s*,\s*(-?\d{1,3}\.\d{3,10})/);
+  if (!match) return null;
+  const lat = parseCoord(match[1], -90, 90);
+  const lng = parseCoord(match[2], -180, 180);
+  if (lat === null || lng === null) return null;
+  return { lat, lng };
+}
+
 function normalizeRegistration(input: RegistrationInput): NormalizedRegistration {
   const name = cleanText(input.name, 150);
   const birthDate = cleanText(input.birthDate, 10);
@@ -191,6 +225,28 @@ function normalizeRegistration(input: RegistrationInput): NormalizedRegistration
   const rawTrack = cleanText(input.track, 80);
   const parentFather = cleanText(input.parentFather, 150) || null;
   const parentMother = cleanText(input.parentMother, 150) || null;
+  const fatherOccupation = cleanText(input.fatherOccupation, 120) || null;
+  const motherOccupation = cleanText(input.motherOccupation, 120) || null;
+  const monthlyIncome = cleanText(input.monthlyIncome, 80);
+  const kelurahan = cleanText(input.kelurahan, 100) || null;
+  const kecamatan = cleanText(input.kecamatan, 100) || null;
+  const kabupatenKota = cleanText(input.kabupatenKota, 100) || "Kabupaten Bekasi";
+  const rawLocationUrl = cleanText(input.locationMapsUrl, 500);
+  let latitude = parseCoord(input.latitude, -90, 90);
+  let longitude = parseCoord(input.longitude, -180, 180);
+  if ((latitude === null || longitude === null) && rawLocationUrl) {
+    const extracted = extractCoordsFromText(rawLocationUrl);
+    if (extracted) {
+      latitude = extracted.lat;
+      longitude = extracted.lng;
+    }
+  }
+  const locationMapsUrl =
+    rawLocationUrl ||
+    (latitude !== null && longitude !== null
+      ? `https://www.google.com/maps?q=${latitude},${longitude}`
+      : null);
+
   const nik = cleanText(input.nik, 32).replace(/\D/g, "");
   const fatherNik = cleanText(input.fatherNik, 32).replace(/\D/g, "") || null;
   const motherNik = cleanText(input.motherNik, 32).replace(/\D/g, "") || null;
@@ -206,7 +262,10 @@ function normalizeRegistration(input: RegistrationInput): NormalizedRegistration
     throw new Error("Tanggal lahir tidak valid atau di luar rentang usia PAUD/TK (1 sampai 10 tahun).");
   }
   if (!program) throw new Error("Program tujuan wajib dipilih.");
+  if (!kelurahan || !kecamatan) throw new Error("Desa/Kelurahan dan Kecamatan lokasi calon siswa wajib diisi.");
   if (!parentFather && !parentMother) throw new Error("Nama orang tua atau wali wajib diisi.");
+  if (!fatherOccupation && !motherOccupation) throw new Error("Pekerjaan orang tua atau wali wajib diisi.");
+  if (!monthlyIncome) throw new Error("Pendapatan orang tua per bulan wajib dipilih untuk pertimbangan penyesuaian biaya.");
   if (fatherNik && !/^\d{16}$/.test(fatherNik)) throw new Error("NIK ayah wajib terdiri dari 16 digit.");
   if (motherNik && !/^\d{16}$/.test(motherNik)) throw new Error("NIK ibu wajib terdiri dari 16 digit.");
   if (familyCardNumber && !/^\d{16}$/.test(familyCardNumber)) throw new Error("Nomor KK wajib terdiri dari 16 digit.");
@@ -229,6 +288,12 @@ function normalizeRegistration(input: RegistrationInput): NormalizedRegistration
     birthDate,
     gender: rawGender.startsWith("p") ? "P" : "L",
     address: cleanText(input.address, 1000) || null,
+    kelurahan,
+    kecamatan,
+    kabupatenKota,
+    latitude,
+    longitude,
+    locationMapsUrl,
     previousSchool: cleanText(input.previousSchool, 180) || null,
     program,
     track: rawTrack === "Beasiswa Yatim & Dhuafa" ? rawTrack : "Reguler",
@@ -236,6 +301,9 @@ function normalizeRegistration(input: RegistrationInput): NormalizedRegistration
     parentMother,
     fatherNik,
     motherNik,
+    fatherOccupation,
+    motherOccupation,
+    monthlyIncome,
     guardianNik: parentFather ? fatherNik : motherNik,
     familyCardNumber,
     medicalNotes: cleanText(input.medicalNotes, 2000) || null,
@@ -284,10 +352,21 @@ const applicationSelect = `
     a.tempat_lahir AS "tempatLahir",
     a.nik_calon_siswa AS nik,
     a.alamat AS alamat,
+    COALESCE(a.kelurahan, a.data_tambahan->>'kelurahan', '') AS kelurahan,
+    COALESCE(a.kecamatan, a.data_tambahan->>'kecamatan', '') AS kecamatan,
+    COALESCE(a.kabupaten_kota, a.data_tambahan->>'kabupatenKota', '') AS "kabupatenKota",
+    a.latitude::float AS latitude,
+    a.longitude::float AS longitude,
+    COALESCE(a.lokasi_maps_url, a.data_tambahan->>'locationMapsUrl', '') AS "lokasiMapsUrl",
     g.nama_lengkap AS "namaWali",
     COALESCE(g.nomor_hp, '') AS "teleponWali",
     g.nama_ayah AS "namaAyah",
     g.nama_ibu AS "namaIbu",
+    COALESCE(g.pekerjaan_ayah, g.pekerjaan, a.data_tambahan->>'fatherOccupation', '') AS "pekerjaanAyah",
+    COALESCE(g.pekerjaan_ibu, a.data_tambahan->>'motherOccupation', '') AS "pekerjaanIbu",
+    COALESCE(g.pendapatan_bulanan, a.data_tambahan->>'monthlyIncome', '') AS "pendapatanBulanan",
+    COALESCE(a.skema_penyesuaian_biaya, a.data_tambahan->>'skemaBiaya', '') AS "skemaBiaya",
+    COALESCE(a.catatan_penyesuaian_biaya, a.data_tambahan->>'catatanBiaya', '') AS "catatanBiaya",
     g.nomor_kk AS "noKk",
     g.nik_ayah AS "nikAyah",
     g.nik_ibu AS "nikIbu",
@@ -326,8 +405,18 @@ const applicationSelect = `
     a.program_tujuan AS program,
     a.asal_sekolah AS "previousSchool",
     g.email AS email,
-    i.jadwal_wawancara AS "interviewScheduledAt",
-    i.lokasi AS "interviewLocation",
+    COALESCE(
+      i.jadwal_wawancara,
+      CASE
+        WHEN a.status IN ('UNDER_REVIEW', 'INTERVIEW_SCHEDULED', 'INTERVIEW_COMPLETED', 'ACCEPTED', 'WAITLISTED', 'COMPLETED')
+        THEN p.jadwal_wawancara_umum
+        ELSE NULL
+      END
+    ) AS "interviewScheduledAt",
+    COALESCE(NULLIF(i.lokasi, ''), p.lokasi_wawancara_umum) AS "interviewLocation",
+    p.jadwal_wawancara_umum AS "generalInterviewScheduledAt",
+    p.lokasi_wawancara_umum AS "generalInterviewLocation",
+    p.catatan_wawancara_umum AS "generalInterviewNote",
     i.status AS "interviewStatus",
     i.catatan_observasi AS "observationNotes",
     i.rekomendasi AS "interviewRecommendation",
@@ -391,7 +480,10 @@ app.get("/ppdb/meta", async (c) => {
           p.tanggal_mulai::text AS "registrationStart",
           p.tanggal_selesai::text AS "registrationEnd",
           p.status,
-          ta.nama AS "academicYear"
+          ta.nama AS "academicYear",
+          p.jadwal_wawancara_umum::text AS "generalInterviewScheduledAt",
+          COALESCE(p.lokasi_wawancara_umum, '') AS "generalInterviewLocation",
+          COALESCE(p.catatan_wawancara_umum, '') AS "generalInterviewNote"
         FROM periode_ppdb p
         JOIN tahun_ajaran ta ON ta.id = p.tahun_ajaran_id
         WHERE p.status IN ('OPEN', 'DRAFT')
@@ -563,7 +655,10 @@ app.get("/cms/public", async (c) => {
           p.tanggal_mulai::text AS "registrationStart",
           p.tanggal_selesai::text AS "registrationEnd",
           p.status,
-          ta.nama AS "academicYear"
+          ta.nama AS "academicYear",
+          p.jadwal_wawancara_umum::text AS "generalInterviewScheduledAt",
+          COALESCE(p.lokasi_wawancara_umum, '') AS "generalInterviewLocation",
+          COALESCE(p.catatan_wawancara_umum, '') AS "generalInterviewNote"
         FROM periode_ppdb p
         JOIN tahun_ajaran ta ON ta.id = p.tahun_ajaran_id
         ORDER BY p.tanggal_mulai ASC
@@ -773,6 +868,10 @@ app.post("/registrations", async (c) => {
                nomor_kk = COALESCE(wali_siswa.nomor_kk, $6),
                nik_ayah = COALESCE(wali_siswa.nik_ayah, $7),
                nik_ibu = COALESCE(wali_siswa.nik_ibu, $8),
+               pekerjaan = COALESCE($9, wali_siswa.pekerjaan),
+               pekerjaan_ayah = COALESCE($9, wali_siswa.pekerjaan_ayah),
+               pekerjaan_ibu = COALESCE($10, wali_siswa.pekerjaan_ibu),
+               pendapatan_bulanan = COALESCE($11, wali_siswa.pendapatan_bulanan),
                diperbarui_pada = NOW()
            WHERE id = $1`,
           [
@@ -784,6 +883,9 @@ app.post("/registrations", async (c) => {
             registration.familyCardNumber,
             registration.fatherNik,
             registration.motherNik,
+            registration.fatherOccupation,
+            registration.motherOccupation,
+            registration.monthlyIncome,
           ],
         );
         guardianId = String(existingGuardian.rows[0].id);
@@ -791,8 +893,8 @@ app.post("/registrations", async (c) => {
         const insertedGuardian = await client.query(
           `INSERT INTO wali_siswa (
              nama_lengkap, nik, nomor_hp, email, alamat, nama_ayah, nama_ibu,
-             nomor_kk, nik_ayah, nik_ibu
-           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+             nomor_kk, nik_ayah, nik_ibu, pekerjaan, pekerjaan_ayah, pekerjaan_ibu, pendapatan_bulanan
+           ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
            RETURNING id::text`,
           [
             registration.guardianName,
@@ -805,6 +907,10 @@ app.post("/registrations", async (c) => {
             registration.familyCardNumber,
             registration.fatherNik,
             registration.motherNik,
+            registration.fatherOccupation ?? registration.motherOccupation,
+            registration.fatherOccupation,
+            registration.motherOccupation,
+            registration.monthlyIncome,
           ],
         );
         guardianId = String(insertedGuardian.rows[0].id);
@@ -813,8 +919,8 @@ app.post("/registrations", async (c) => {
       const insertedGuardian = await client.query(
         `INSERT INTO wali_siswa (
            nama_lengkap, nik, nomor_hp, email, alamat, nama_ayah, nama_ibu,
-           nomor_kk, nik_ayah, nik_ibu
-         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+           nomor_kk, nik_ayah, nik_ibu, pekerjaan, pekerjaan_ayah, pekerjaan_ibu, pendapatan_bulanan
+         ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
          RETURNING id::text`,
         [
           registration.guardianName,
@@ -827,6 +933,10 @@ app.post("/registrations", async (c) => {
           registration.familyCardNumber,
           registration.fatherNik,
           registration.motherNik,
+          registration.fatherOccupation ?? registration.motherOccupation,
+          registration.fatherOccupation,
+          registration.motherOccupation,
+          registration.monthlyIncome,
         ],
       );
       guardianId = String(insertedGuardian.rows[0].id);
@@ -844,6 +954,15 @@ app.post("/registrations", async (c) => {
 
     const initialMetadataObj: Record<string, unknown> = {
       notificationPreferences: registration.notificationPreferences,
+      fatherOccupation: registration.fatherOccupation,
+      motherOccupation: registration.motherOccupation,
+      monthlyIncome: registration.monthlyIncome,
+      kelurahan: registration.kelurahan,
+      kecamatan: registration.kecamatan,
+      kabupatenKota: registration.kabupatenKota,
+      latitude: registration.latitude,
+      longitude: registration.longitude,
+      locationMapsUrl: registration.locationMapsUrl,
     };
     if (Object.keys(registration.customFields).length > 0) {
       initialMetadataObj.customFields = registration.customFields;
@@ -862,6 +981,12 @@ app.post("/registrations", async (c) => {
          tempat_lahir,
          tanggal_lahir,
          alamat,
+         kelurahan,
+         kecamatan,
+         kabupaten_kota,
+         latitude,
+         longitude,
+         lokasi_maps_url,
          nik_calon_siswa,
          asal_sekolah,
          program_tujuan,
@@ -872,7 +997,11 @@ app.post("/registrations", async (c) => {
          data_tambahan,
          status,
          tanggal_daftar
-       ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17::jsonb, 'SUBMITTED', NOW())
+       ) VALUES (
+         $1, $2, $3, $4, $5, $6, $7, $8, $9,
+         $10, $11, $12, $13, $14, $15,
+         $16, $17, $18, $19, $20, $21, $22, $23::jsonb, 'SUBMITTED', NOW()
+       )
        RETURNING id, dibuat_pada`,
       [
         period.rows[0].id,
@@ -884,6 +1013,12 @@ app.post("/registrations", async (c) => {
         registration.birthPlace,
         registration.birthDate,
         registration.address ?? registration.guardianAddress,
+        registration.kelurahan,
+        registration.kecamatan,
+        registration.kabupatenKota,
+        registration.latitude,
+        registration.longitude,
+        registration.locationMapsUrl,
         registration.nik,
         registration.previousSchool,
         registration.program,
@@ -894,6 +1029,42 @@ app.post("/registrations", async (c) => {
         initialMetadata,
       ],
     );
+
+    if (registration.parentFather) {
+      await client.query(
+        `INSERT INTO wali_pendaftaran_ppdb (
+           pendaftaran_ppdb_id, nik, nama_lengkap, hubungan, nomor_hp, email, pekerjaan, pendapatan_bulanan, alamat, wali_utama
+         ) VALUES ($1, $2, $3, 'AYAH', $4, $5, $6, $7, $8, TRUE)`,
+        [
+          application.rows[0].id,
+          registration.fatherNik,
+          registration.parentFather,
+          registration.whatsapp,
+          registration.email,
+          registration.fatherOccupation,
+          registration.monthlyIncome,
+          registration.guardianAddress ?? registration.address,
+        ],
+      );
+    }
+    if (registration.parentMother) {
+      await client.query(
+        `INSERT INTO wali_pendaftaran_ppdb (
+           pendaftaran_ppdb_id, nik, nama_lengkap, hubungan, nomor_hp, email, pekerjaan, pendapatan_bulanan, alamat, wali_utama
+         ) VALUES ($1, $2, $3, 'IBU', $4, $5, $6, $7, $8, $9)`,
+        [
+          application.rows[0].id,
+          registration.motherNik,
+          registration.parentMother,
+          registration.whatsapp,
+          registration.email,
+          registration.motherOccupation,
+          registration.monthlyIncome,
+          registration.guardianAddress ?? registration.address,
+          !registration.parentFather,
+        ],
+      );
+    }
 
     await client.query(
       `INSERT INTO riwayat_status_ppdb (pendaftaran_ppdb_id, status_sebelumnya, status, catatan)
@@ -1380,6 +1551,11 @@ app.get("/status/:applicationNumber", async (c) => {
     className: row.kelasTujuan || null,
     interviewScheduledAt: row.interviewScheduledAt || null,
     interviewLocation: row.interviewLocation || null,
+    generalInterviewScheduledAt: row.generalInterviewScheduledAt || null,
+    generalInterviewLocation: row.generalInterviewLocation || null,
+    generalInterviewNote: row.generalInterviewNote || null,
+    skemaBiaya: row.skemaBiaya || null,
+    catatanBiaya: row.catatanBiaya || null,
     documents: row.documents ?? [],
     documentTypes: docTypesRes.rows,
     statusHistory: row.statusHistory ?? [],
@@ -1387,6 +1563,134 @@ app.get("/status/:applicationNumber", async (c) => {
     lastNotification: row.lastNotification ?? null,
     updatedAt: row.tanggalDaftar,
   });
+});
+
+app.post("/interview-schedule/general", async (c) => {
+  if (!hasAdminAccess(c.req.raw)) return c.json({ error: "Unauthorized" }, 401);
+  const body = await c.req.json<{
+    periodId?: unknown;
+    scheduledAt?: unknown;
+    location?: unknown;
+    note?: unknown;
+    applyToReady?: unknown;
+  }>();
+
+  const scheduledAt = cleanText(body.scheduledAt, 60);
+  const location = cleanText(body.location, 180) || "KB & TK Internasional Al Mustam";
+  const note = cleanText(body.note, 500) || null;
+  const applyToReady = body.applyToReady !== false;
+  const actor = actorId(c.req.raw);
+
+  if (!scheduledAt || Number.isNaN(Date.parse(scheduledAt))) {
+    return c.json({ error: "Tanggal dan waktu jadwal wawancara umum wajib diisi." }, 400);
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const requestedPeriodId = cleanText(body.periodId, 60);
+    const periodRes = /^[0-9a-f-]{36}$/i.test(requestedPeriodId)
+      ? await client.query(
+          "SELECT id::text, nama FROM periode_ppdb WHERE id = $1::uuid LIMIT 1 FOR UPDATE",
+          [requestedPeriodId],
+        )
+      : await client.query(
+          `SELECT id::text, nama
+           FROM periode_ppdb
+           WHERE status IN ('OPEN', 'DRAFT')
+           ORDER BY CASE WHEN status = 'OPEN' THEN 0 ELSE 1 END, tanggal_mulai DESC
+           LIMIT 1 FOR UPDATE`,
+        );
+
+    const period = periodRes.rows[0];
+    if (!period) {
+      await client.query("ROLLBACK");
+      return c.json({ error: "Periode PPDB aktif tidak ditemukan." }, 404);
+    }
+
+    await client.query(
+      `UPDATE periode_ppdb
+       SET jadwal_wawancara_umum = $2::timestamptz,
+           lokasi_wawancara_umum = $3,
+           catatan_wawancara_umum = $4,
+           diperbarui_pada = NOW()
+       WHERE id = $1::uuid`,
+      [period.id, scheduledAt, location, note],
+    );
+
+    let scheduledCount = 0;
+    if (applyToReady) {
+      const candidates = await client.query(
+        `SELECT a.id::text, a.status
+         FROM pendaftaran_ppdb a
+         LEFT JOIN wawancara_ppdb w ON w.pendaftaran_ppdb_id = a.id
+         WHERE a.periode_ppdb_id = $1::uuid
+           AND (
+             a.status = 'UNDER_REVIEW'
+             OR (a.status = 'INTERVIEW_SCHEDULED' AND COALESCE(w.status, 'SCHEDULED') <> 'COMPLETED')
+           )
+         FOR UPDATE OF a`,
+        [period.id],
+      );
+
+      const historyNote = note
+        ? `Jadwal wawancara umum ditetapkan: ${location} (${note})`
+        : `Jadwal wawancara umum ditetapkan di ${location}.`;
+      const metaPatch = JSON.stringify({ scheduledAt, location, generalSchedule: true });
+
+      for (const cand of candidates.rows) {
+        await client.query(
+          `INSERT INTO wawancara_ppdb (
+             pendaftaran_ppdb_id, jadwal_wawancara, lokasi, pewawancara_id, status
+           ) VALUES ($1::uuid, $2::timestamptz, $3, $4, 'SCHEDULED')
+           ON CONFLICT (pendaftaran_ppdb_id) DO UPDATE SET
+             jadwal_wawancara = EXCLUDED.jadwal_wawancara,
+             lokasi = EXCLUDED.lokasi,
+             pewawancara_id = COALESCE(EXCLUDED.pewawancara_id, wawancara_ppdb.pewawancara_id),
+             status = 'SCHEDULED',
+             diperbarui_pada = NOW()`,
+          [cand.id, scheduledAt, location, actor],
+        );
+
+        await client.query(
+          `UPDATE pendaftaran_ppdb
+           SET status = 'INTERVIEW_SCHEDULED',
+               catatan_keputusan = $2,
+               data_tambahan = data_tambahan || $3::jsonb,
+               diperbarui_pada = NOW()
+           WHERE id = $1::uuid`,
+          [cand.id, historyNote, metaPatch],
+        );
+
+        if (cand.status !== "INTERVIEW_SCHEDULED") {
+          await client.query(
+            `INSERT INTO riwayat_status_ppdb (pendaftaran_ppdb_id, status_sebelumnya, status, catatan, diubah_oleh)
+             VALUES ($1::uuid, $2, 'INTERVIEW_SCHEDULED', $3, $4)`,
+            [cand.id, cand.status, historyNote, actor],
+          );
+        }
+        scheduledCount += 1;
+      }
+    }
+
+    await client.query("COMMIT");
+    return c.json({
+      ok: true,
+      periodId: period.id,
+      scheduledCount,
+      generalSchedule: {
+        scheduledAt,
+        location,
+        note,
+      },
+    });
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("[ppdb:general-interview]", error);
+    return c.json({ error: "Jadwal wawancara umum belum dapat disimpan." }, 500);
+  } finally {
+    client.release();
+  }
 });
 
 app.patch("/registrations/:id", async (c) => {
@@ -1449,6 +1753,17 @@ app.patch("/registrations/:id", async (c) => {
       const nextGuardianName = cleanText(meta.namaWali, 150);
       const nextPhone = cleanText(meta.teleponWali, 30).replace(/[^+\d]/g, "");
       const nextEmail = cleanText(meta.email, 255).toLowerCase();
+      const nextFatherOcc = typeof meta.pekerjaanAyah === "string" ? cleanText(meta.pekerjaanAyah, 120) : undefined;
+      const nextMotherOcc = typeof meta.pekerjaanIbu === "string" ? cleanText(meta.pekerjaanIbu, 120) : undefined;
+      const nextMonthlyIncome = typeof meta.pendapatanBulanan === "string" ? cleanText(meta.pendapatanBulanan, 80) : undefined;
+      const nextSkemaBiaya = typeof meta.skemaBiaya === "string" ? cleanText(meta.skemaBiaya, 100) : undefined;
+      const nextCatatanBiaya = typeof meta.catatanBiaya === "string" ? cleanText(meta.catatanBiaya, 500) : undefined;
+      const nextAlamat = typeof meta.alamat === "string" ? cleanText(meta.alamat, 1000) : undefined;
+      const nextKelurahan = typeof meta.kelurahan === "string" ? cleanText(meta.kelurahan, 100) : undefined;
+      const nextKecamatan = typeof meta.kecamatan === "string" ? cleanText(meta.kecamatan, 100) : undefined;
+      const nextKabupatenKota = typeof meta.kabupatenKota === "string" ? cleanText(meta.kabupatenKota, 100) : undefined;
+      const nextLokasiMapsUrl = typeof meta.lokasiMapsUrl === "string" ? cleanText(meta.lokasiMapsUrl, 500) : undefined;
+      const parsedCoords = nextLokasiMapsUrl ? extractCoordsFromText(nextLokasiMapsUrl) : null;
 
       if (nextName && nextName.length < 2) {
         await client.query("ROLLBACK");
@@ -1486,20 +1801,76 @@ app.patch("/registrations/:id", async (c) => {
              tempat_lahir = CASE WHEN $5 <> '' THEN $5 ELSE tempat_lahir END,
              program_tujuan = COALESCE(NULLIF($6, ''), program_tujuan),
              jalur_pendaftaran = COALESCE($7, jalur_pendaftaran),
+             alamat = CASE WHEN $8::boolean THEN NULLIF($9, '') ELSE alamat END,
+             kelurahan = CASE WHEN $10::boolean THEN NULLIF($11, '') ELSE kelurahan END,
+             kecamatan = CASE WHEN $12::boolean THEN NULLIF($13, '') ELSE kecamatan END,
+             kabupaten_kota = CASE WHEN $14::boolean THEN NULLIF($15, '') ELSE kabupaten_kota END,
+             lokasi_maps_url = CASE WHEN $16::boolean THEN NULLIF($17, '') ELSE lokasi_maps_url END,
+             latitude = CASE WHEN $18::numeric IS NOT NULL THEN $18::numeric ELSE latitude END,
+             longitude = CASE WHEN $19::numeric IS NOT NULL THEN $19::numeric ELSE longitude END,
+             skema_penyesuaian_biaya = CASE WHEN $20::boolean THEN NULLIF($21, '') ELSE skema_penyesuaian_biaya END,
+             catatan_penyesuaian_biaya = CASE WHEN $22::boolean THEN NULLIF($23, '') ELSE catatan_penyesuaian_biaya END,
              diperbarui_pada = NOW()
          WHERE id = $1`,
-        [id, nextName, nextGender, nextBirthDate, nextBirthPlace, nextProgram, dbTrack],
+        [
+          id,
+          nextName,
+          nextGender,
+          nextBirthDate,
+          nextBirthPlace,
+          nextProgram,
+          dbTrack,
+          nextAlamat !== undefined,
+          nextAlamat ?? "",
+          nextKelurahan !== undefined,
+          nextKelurahan ?? "",
+          nextKecamatan !== undefined,
+          nextKecamatan ?? "",
+          nextKabupatenKota !== undefined,
+          nextKabupatenKota ?? "",
+          nextLokasiMapsUrl !== undefined,
+          nextLokasiMapsUrl ?? "",
+          parsedCoords?.lat ?? null,
+          parsedCoords?.lng ?? null,
+          nextSkemaBiaya !== undefined,
+          nextSkemaBiaya ?? "",
+          nextCatatanBiaya !== undefined,
+          nextCatatanBiaya ?? "",
+        ],
       );
 
-      if (nextGuardianName || nextPhone || typeof meta.email === "string") {
+      if (
+        nextGuardianName ||
+        nextPhone ||
+        typeof meta.email === "string" ||
+        nextFatherOcc !== undefined ||
+        nextMotherOcc !== undefined ||
+        nextMonthlyIncome !== undefined
+      ) {
         await client.query(
           `UPDATE wali_siswa
            SET nama_lengkap = COALESCE(NULLIF($2, ''), nama_lengkap),
                nomor_hp = COALESCE(NULLIF($3, ''), nomor_hp),
-               email = CASE WHEN $4 THEN NULLIF($5, '') ELSE email END,
+               email = CASE WHEN $4::boolean THEN NULLIF($5, '') ELSE email END,
+               pekerjaan_ayah = CASE WHEN $6::boolean THEN NULLIF($7, '') ELSE pekerjaan_ayah END,
+               pekerjaan = CASE WHEN $6::boolean AND $7 <> '' THEN $7 ELSE pekerjaan END,
+               pekerjaan_ibu = CASE WHEN $8::boolean THEN NULLIF($9, '') ELSE pekerjaan_ibu END,
+               pendapatan_bulanan = CASE WHEN $10::boolean THEN NULLIF($11, '') ELSE pendapatan_bulanan END,
                diperbarui_pada = NOW()
            WHERE id = $1`,
-          [guardianId, nextGuardianName, nextPhone, typeof meta.email === "string", nextEmail],
+          [
+            guardianId,
+            nextGuardianName,
+            nextPhone,
+            typeof meta.email === "string",
+            nextEmail,
+            nextFatherOcc !== undefined,
+            nextFatherOcc ?? "",
+            nextMotherOcc !== undefined,
+            nextMotherOcc ?? "",
+            nextMonthlyIncome !== undefined,
+            nextMonthlyIncome ?? "",
+          ],
         );
       }
 
@@ -1521,11 +1892,11 @@ app.patch("/registrations/:id", async (c) => {
     if (body.action === "VERIFY" && !["UNDER_REVIEW", "NEEDS_REVISION"].includes(body.status!)) {
       await client.query("ROLLBACK"); return c.json({ error: "Hasil verifikasi tidak valid." }, 400);
     }
-    if (body.action === "SCHEDULE_INTERVIEW" && previousStatus !== "UNDER_REVIEW") {
+    if (body.action === "SCHEDULE_INTERVIEW" && !["UNDER_REVIEW", "INTERVIEW_SCHEDULED"].includes(previousStatus)) {
       await client.query("ROLLBACK"); return c.json({ error: "Wawancara hanya dapat dijadwalkan setelah berkas lengkap." }, 409);
     }
-    if (body.action === "COMPLETE_INTERVIEW" && previousStatus !== "INTERVIEW_SCHEDULED") {
-      await client.query("ROLLBACK"); return c.json({ error: "Hasil observasi hanya dapat dicatat setelah jadwal ditetapkan." }, 409);
+    if (body.action === "COMPLETE_INTERVIEW" && !["UNDER_REVIEW", "INTERVIEW_SCHEDULED"].includes(previousStatus)) {
+      await client.query("ROLLBACK"); return c.json({ error: "Hasil observasi hanya dapat dicatat setelah berkas lengkap." }, 409);
     }
     if (body.action === "DECIDE" && !["INTERVIEW_COMPLETED", "WAITLISTED"].includes(previousStatus)) {
       await client.query("ROLLBACK"); return c.json({ error: "Calon siswa belum menunggu penetapan atau tidak berada di daftar tunggu." }, 409);
@@ -1625,19 +1996,31 @@ app.patch("/registrations/:id", async (c) => {
         return c.json({ error: "Seluruh nilai observasi aktif, catatan, dan rekomendasi wajib diisi." }, 400);
       }
       nextStatus = "INTERVIEW_COMPLETED";
-      const interview = await client.query(
-        `UPDATE wawancara_ppdb
-         SET status = 'COMPLETED', catatan_observasi = $2,
-             rekomendasi = $3, selesai_pada = NOW(),
-             pewawancara_id = COALESCE($4, pewawancara_id), diperbarui_pada = NOW()
-         WHERE pendaftaran_ppdb_id = $1
-         RETURNING id`,
+      await client.query(
+        `INSERT INTO wawancara_ppdb (
+           pendaftaran_ppdb_id, jadwal_wawancara, lokasi, pewawancara_id, status, catatan_observasi, rekomendasi, selesai_pada
+         )
+         SELECT
+           a.id,
+           COALESCE(p.jadwal_wawancara_umum, NOW()),
+           COALESCE(NULLIF(p.lokasi_wawancara_umum, ''), 'KB & TK Internasional Al Mustam'),
+           $4,
+           'COMPLETED',
+           $2,
+           $3,
+           NOW()
+         FROM pendaftaran_ppdb a
+         LEFT JOIN periode_ppdb p ON p.id = a.periode_ppdb_id
+         WHERE a.id = $1
+         ON CONFLICT (pendaftaran_ppdb_id) DO UPDATE SET
+           status = 'COMPLETED',
+           catatan_observasi = EXCLUDED.catatan_observasi,
+           rekomendasi = EXCLUDED.rekomendasi,
+           selesai_pada = NOW(),
+           pewawancara_id = COALESCE(EXCLUDED.pewawancara_id, wawancara_ppdb.pewawancara_id),
+           diperbarui_pada = NOW()`,
         [id, observationNotes, recommendation, actor],
       );
-      if (!interview.rows[0]) {
-        await client.query("ROLLBACK");
-        return c.json({ error: "Jadwal wawancara tidak ditemukan." }, 409);
-      }
       const totalWeight = criteriaList.reduce((acc, item) => acc + item.bobot, 0) || 100;
       const weightedSum = criteriaList.reduce((acc, item) => acc + scores[item.kode] * (item.bobot / totalWeight), 0);
       const totalScore = Number(weightedSum.toFixed(2));
@@ -1773,6 +2156,10 @@ app.patch("/registrations/:id", async (c) => {
       );
       nextStatus = "COMPLETED";
     } else {
+      const decideFeeScheme =
+        typeof body.metadata?.skemaBiaya === "string" ? cleanText(body.metadata.skemaBiaya, 80) : undefined;
+      const decideFeeNote =
+        typeof body.metadata?.catatanBiaya === "string" ? cleanText(body.metadata.catatanBiaya, 400) : undefined;
       await client.query(
         `UPDATE pendaftaran_ppdb
          SET status = $2::varchar(30),
@@ -1783,10 +2170,24 @@ app.patch("/registrations/:id", async (c) => {
              catatan_verifikasi = CASE WHEN $5 = 'VERIFY' THEN $3 ELSE catatan_verifikasi END,
              dokumen_kurang = CASE WHEN $5 = 'VERIFY' THEN $6::jsonb ELSE dokumen_kurang END,
              catatan_keputusan = CASE WHEN $5 = 'DECIDE' THEN $3 ELSE catatan_keputusan END,
+             skema_penyesuaian_biaya = CASE WHEN $8::boolean THEN NULLIF($9, '') ELSE skema_penyesuaian_biaya END,
+             catatan_penyesuaian_biaya = CASE WHEN $10::boolean THEN NULLIF($11, '') ELSE catatan_penyesuaian_biaya END,
              data_tambahan = data_tambahan || $4::jsonb,
              diperbarui_pada = NOW()
          WHERE id = $1`,
-        [id, nextStatus, note, metadata, body.action, JSON.stringify(body.missingDocuments ?? []), actor],
+        [
+          id,
+          nextStatus,
+          note,
+          metadata,
+          body.action,
+          JSON.stringify(body.missingDocuments ?? []),
+          actor,
+          decideFeeScheme !== undefined,
+          decideFeeScheme ?? "",
+          decideFeeNote !== undefined,
+          decideFeeNote ?? "",
+        ],
       );
     }
     if (body.action === "VERIFY") {
@@ -1870,6 +2271,44 @@ app.patch("/registrations/:id", async (c) => {
            diperbarui_pada = NOW()`,
         [id, nextStatus === "UNDER_REVIEW" ? "VALID" : "NEEDS_REVISION", note, actor],
       );
+
+      // Jika jadwal wawancara umum pada periode PPDB sudah ditetapkan, otomatis jadwalkan pendaftar tanpa perlu input satu per satu
+      if (nextStatus === "UNDER_REVIEW") {
+        const periodSchedule = await client.query(
+          `SELECT p.jadwal_wawancara_umum, p.lokasi_wawancara_umum, p.catatan_wawancara_umum
+           FROM pendaftaran_ppdb a
+           JOIN periode_ppdb p ON p.id = a.periode_ppdb_id
+           WHERE a.id = $1
+             AND p.jadwal_wawancara_umum IS NOT NULL
+           LIMIT 1`,
+          [id],
+        );
+        const gen = periodSchedule.rows[0];
+        if (gen?.jadwal_wawancara_umum) {
+          const genLoc = cleanText(gen.lokasi_wawancara_umum, 180) || "KB & TK Internasional Al Mustam";
+          const genNote = cleanText(gen.catatan_wawancara_umum, 400);
+          await client.query(
+            `INSERT INTO wawancara_ppdb (
+               pendaftaran_ppdb_id, jadwal_wawancara, lokasi, pewawancara_id, status
+             ) VALUES ($1, $2, $3, $4, 'SCHEDULED')
+             ON CONFLICT (pendaftaran_ppdb_id) DO UPDATE SET
+               jadwal_wawancara = EXCLUDED.jadwal_wawancara,
+               lokasi = EXCLUDED.lokasi,
+               status = 'SCHEDULED',
+               diperbarui_pada = NOW()`,
+            [id, gen.jadwal_wawancara_umum, genLoc, actor],
+          );
+          await client.query(
+            `UPDATE pendaftaran_ppdb
+             SET status = 'INTERVIEW_SCHEDULED',
+                 catatan_keputusan = COALESCE($2, catatan_keputusan),
+                 diperbarui_pada = NOW()
+             WHERE id = $1`,
+            [id, genNote ? `Berkas lengkap. Jadwal wawancara umum: ${genLoc} (${genNote})` : `Berkas lengkap. Mengikuti jadwal wawancara umum di ${genLoc}.`],
+          );
+          nextStatus = "INTERVIEW_SCHEDULED";
+        }
+      }
     }
     if (body.action === "DECIDE") {
       await client.query(
@@ -2098,7 +2537,7 @@ app.get("/media/:id", async (c) => {
     }));
     const bytes = await obj.Body?.transformToByteArray();
     if (!bytes) return c.json({ error: "Berkas kosong." }, 404);
-    return c.body(bytes, 200, {
+    return c.body(new Uint8Array(bytes), 200, {
       "Content-Type": String(result.rows[0].tipe_file || "application/octet-stream"),
       "Cache-Control": "public, max-age=3600",
       "X-Content-Type-Options": "nosniff",

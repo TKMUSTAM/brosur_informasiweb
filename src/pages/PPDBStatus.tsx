@@ -304,9 +304,13 @@ export default function PPDBStatus() {
               {result.interviewScheduledAt && (
                 <div className="flex gap-3 rounded-xl border border-primary/15 bg-white p-4 text-sm text-ink-soft">
                   <CalendarDays className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
-                  <div>
-                    <strong className="block text-ink">Jadwal wawancara &amp; observasi</strong>
-                    <span>
+                  <div className="space-y-1">
+                    <strong className="block text-ink">
+                      {result.generalInterviewScheduledAt
+                        ? 'Jadwal Wawancara & Observasi Umum'
+                        : 'Jadwal Wawancara & Observasi'}
+                    </strong>
+                    <span className="block">
                       {new Intl.DateTimeFormat('id-ID', {
                         timeZone: 'Asia/Jakarta',
                         dateStyle: 'full',
@@ -314,7 +318,18 @@ export default function PPDBStatus() {
                       }).format(new Date(result.interviewScheduledAt))}
                       {result.interviewLocation ? ` • Lokasi: ${result.interviewLocation}` : ''}
                     </span>
+                    {result.generalInterviewNote && (
+                      <p className="text-xs text-ink-mute">{result.generalInterviewNote}</p>
+                    )}
                   </div>
+                </div>
+              )}
+
+              {(result.skemaBiaya || result.catatanBiaya) && (
+                <div className="rounded-xl border border-primary/15 bg-softgreen/40 p-4 text-xs sm:text-sm text-ink-soft">
+                  <strong className="block text-primary">Informasi Skema Biaya Pendidikan:</strong>
+                  {result.skemaBiaya && <p className="mt-0.5 font-bold text-ink">{result.skemaBiaya}</p>}
+                  {result.catatanBiaya && <p className="mt-0.5 text-xs text-ink-soft">{result.catatanBiaya}</p>}
                 </div>
               )}
 

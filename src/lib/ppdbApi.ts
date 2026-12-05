@@ -5,6 +5,12 @@ export type PpdbRegistrationPayload = {
   birthDate: string
   gender: string
   address: string
+  kelurahan: string
+  kecamatan: string
+  kabupatenKota: string
+  latitude?: number | null
+  longitude?: number | null
+  locationMapsUrl?: string
   previousSchool: string
   program: string
   track: 'Reguler' | 'Beasiswa Yatim & Dhuafa'
@@ -12,6 +18,9 @@ export type PpdbRegistrationPayload = {
   parentMother: string
   fatherNik: string
   motherNik: string
+  fatherOccupation: string
+  motherOccupation: string
+  monthlyIncome: string
   familyCardNumber: string
   medicalNotes: string
   whatsapp: string
@@ -52,6 +61,11 @@ export type PpdbLookupResult = {
   className?: string | null
   interviewScheduledAt?: string | null
   interviewLocation?: string | null
+  generalInterviewScheduledAt?: string | null
+  generalInterviewLocation?: string | null
+  generalInterviewNote?: string | null
+  skemaBiaya?: string | null
+  catatanBiaya?: string | null
   documents?: PpdbDocumentStatus[]
   documentTypes?: Array<{
     code: string
@@ -85,6 +99,9 @@ export type PpdbMeta = {
     registrationEnd: string
     status: string
     academicYear: string
+    generalInterviewScheduledAt?: string | null
+    generalInterviewLocation?: string | null
+    generalInterviewNote?: string | null
   }>
   classes: Array<{
     id: string

@@ -208,6 +208,9 @@ export type PageContent = {
     feeBreakdown?: PPDBFeeItem[]
     documentTypes?: PPDBDocumentTypeItem[]
     formFields?: PPDBFormFieldItem[]
+    generalInterviewScheduledAt?: string | null
+    generalInterviewLocation?: string | null
+    generalInterviewNote?: string | null
   }
   profile?: {
     title: string

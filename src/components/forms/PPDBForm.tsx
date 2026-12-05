@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { Check, Copy, MessageCircle, ArrowRight, ShieldCheck, User, Users, FileCheck, Upload, Printer, RotateCcw } from 'lucide-react'
+import { Check, Copy, MessageCircle, ArrowRight, ShieldCheck, User, Users, FileCheck, Upload, Printer, RotateCcw, MapPin, LocateFixed } from 'lucide-react'
 import { Button } from '../ui/Buttons'
 import { useCMS } from '../../hooks/useCMS'
 import { programs as defaultPrograms } from '../../data/programs'
@@ -37,21 +37,30 @@ function computeChildAge(dateStr: string): { valid: boolean; years: number; mont
 }
 
 type FormState = {
-  // Calon siswa
+  // Calon siswa & lokasi
   nama: string
   nik: string
   tempatLahir: string
   tanggalLahir: string
   jenisKelamin: string
   alamat: string
+  kelurahan: string
+  kecamatan: string
+  kabupatenKota: string
+  latitude: number | null
+  longitude: number | null
+  lokasiMapsUrl: string
   asalSekolah: string
   program: string
   jalur: 'Reguler'
-  // Orang tua
+  // Orang tua, pekerjaan & pendapatan
   namaAyah: string
   namaIbu: string
   nikAyah: string
   nikIbu: string
+  pekerjaanAyah: string
+  pekerjaanIbu: string
+  pendapatanBulanan: string
   noKk: string
   whatsapp: string
   email: string
@@ -61,6 +70,37 @@ type FormState = {
 
 type DocumentMap = Record<string, File | null>
 
+const OCCUPATION_SUGGESTIONS = [
+  'Karyawan Swasta',
+  'Wiraswasta / Pedagang',
+  'ASN / PNS / TNI / Polri',
+  'Guru / Tenaga Pendidik',
+  'Pekerja Harian / Buruh',
+  'Ibu Rumah Tangga',
+  'Petani / Peternak',
+  'Profesional / Tenaga Medis',
+  'Tidak Bekerja',
+]
+
+const MONTHLY_INCOME_OPTIONS = [
+  'Di bawah Rp 2.500.000',
+  'Rp 2.500.000 – Rp 4.500.000',
+  'Rp 4.500.000 – Rp 7.000.000',
+  'Rp 7.000.000 – Rp 10.000.000',
+  'Di atas Rp 10.000.000',
+]
+
+function parseCoordsFromInput(raw: string): { lat: number; lng: number } | null {
+  const m = raw.match(/(-?\d{1,2}\.\d{3,10})\s*,\s*(-?\d{1,3}\.\d{3,10})/)
+  if (!m) return null
+  const lat = Number(m[1])
+  const lng = Number(m[2])
+  if (!Number.isFinite(lat) || !Number.isFinite(lng) || lat < -90 || lat > 90 || lng < -180 || lng > 180) {
+    return null
+  }
+  return { lat: Number(lat.toFixed(6)), lng: Number(lng.toFixed(6)) }
+}
+
 const empty: FormState = {
   nama: '',
   nik: '',
@@ -68,6 +108,12 @@ const empty: FormState = {
   tanggalLahir: '',
   jenisKelamin: 'Laki-laki',
   alamat: '',
+  kelurahan: '',
+  kecamatan: '',
+  kabupatenKota: 'Kabupaten Bekasi',
+  latitude: null,
+  longitude: null,
+  lokasiMapsUrl: '',
   asalSekolah: '',
   program: 'tk-a',
   jalur: 'Reguler',
@@ -75,6 +121,9 @@ const empty: FormState = {
   namaIbu: '',
   nikAyah: '',
   nikIbu: '',
+  pekerjaanAyah: '',
+  pekerjaanIbu: '',
+  pendapatanBulanan: '',
   noKk: '',
   whatsapp: '',
   email: '',
@@ -115,6 +164,9 @@ export default function PPDBForm() {
   const [documents, setDocuments] = useState<DocumentMap>({})
   const [notifWhatsapp, setNotifWhatsapp] = useState(true)
   const [notifEmail, setNotifEmail] = useState(true)
+  const [sameAddressAsChild, setSameAddressAsChild] = useState(true)
+  const [locatingGps, setLocatingGps] = useState(false)
+  const [gpsStatus, setGpsStatus] = useState<string | null>(null)
   const [draftRestored, setDraftRestored] = useState(false)
   const [draftReady, setDraftReady] = useState(false)
 
@@ -147,7 +199,16 @@ export default function PPDBForm() {
     if (!draftReady || regNo) return
     try {
       const hasAnyValue =
-        Object.entries(form).some(([k, v]) => k !== 'jenisKelamin' && k !== 'program' && k !== 'jalur' && v.trim() !== '') ||
+        Object.entries(form).some(
+          ([k, v]) =>
+            k !== 'jenisKelamin' &&
+            k !== 'program' &&
+            k !== 'jalur' &&
+            k !== 'kabupatenKota' &&
+            typeof v === 'string' &&
+            v.trim() !== '',
+        ) ||
+        form.latitude !== null ||
         Object.keys(customValues).length > 0
       if (!hasAnyValue) {
         window.localStorage.removeItem(DRAFT_STORAGE_KEY)
@@ -176,8 +237,57 @@ export default function PPDBForm() {
     setDraftRestored(false)
   }
 
-  const set = (key: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
+  const set = (key: keyof FormState) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
     setForm((f) => ({ ...f, [key]: e.target.value }))
+
+  const handleDetectGps = () => {
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      setGpsStatus('Perangkat atau browser ini tidak mendukung deteksi GPS otomatis. Silakan tempel tautan Google Maps rumah Anda.')
+      return
+    }
+    setLocatingGps(true)
+    setGpsStatus(null)
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        const lat = Number(pos.coords.latitude.toFixed(6))
+        const lng = Number(pos.coords.longitude.toFixed(6))
+        const mapsUrl = `https://www.google.com/maps?q=${lat},${lng}`
+        setForm((prev) => ({
+          ...prev,
+          latitude: lat,
+          longitude: lng,
+          lokasiMapsUrl: mapsUrl,
+        }))
+        setGpsStatus(`Titik lokasi berhasil diambil (${lat}, ${lng}).`)
+        setLocatingGps(false)
+      },
+      () => {
+        setGpsStatus('Izin lokasi belum diberikan atau sinyal GPS lemah. Anda tetap dapat menempel tautan Google Maps secara manual.')
+        setLocatingGps(false)
+      },
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 },
+    )
+  }
+
+  const handleLocationUrlChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const val = e.target.value
+    const coords = parseCoordsFromInput(val)
+    setForm((prev) => ({
+      ...prev,
+      lokasiMapsUrl: val,
+      latitude: coords ? coords.lat : prev.latitude,
+      longitude: coords ? coords.lng : prev.longitude,
+    }))
+  }
+
+  const fullChildAddress = [
+    form.alamat.trim(),
+    form.kelurahan.trim() ? `Kel./Desa ${form.kelurahan.trim()}` : '',
+    form.kecamatan.trim() ? `Kec. ${form.kecamatan.trim()}` : '',
+    form.kabupatenKota.trim(),
+  ]
+    .filter(Boolean)
+    .join(', ')
 
   const validateStep1 = () => {
     const errs: Record<string, string> = {}
@@ -191,6 +301,9 @@ export default function PPDBForm() {
         errs.tanggalLahir = ageCheck.error
       }
     }
+    if (!form.alamat.trim()) errs.alamat = 'Alamat tempat tinggal calon siswa wajib diisi'
+    if (!form.kelurahan.trim()) errs.kelurahan = 'Desa / Kelurahan wajib diisi'
+    if (!form.kecamatan.trim()) errs.kecamatan = 'Kecamatan wajib diisi'
     setErrors(errs)
     return Object.keys(errs).length === 0
   }
@@ -200,6 +313,12 @@ export default function PPDBForm() {
     if (!form.namaAyah.trim() && !form.namaIbu.trim()) {
       errs.namaAyah = 'Nama orang tua/wali wajib diisi'
     }
+    if (!form.pekerjaanAyah.trim() && !form.pekerjaanIbu.trim()) {
+      errs.pekerjaanAyah = 'Pekerjaan ayah/wali atau ibu wajib diisi'
+    }
+    if (!form.pendapatanBulanan.trim()) {
+      errs.pendapatanBulanan = 'Pendapatan per bulan wajib dipilih untuk pertimbangan penyesuaian biaya'
+    }
     if (!form.whatsapp.trim()) {
       errs.whatsapp = 'Nomor WhatsApp aktif wajib diisi'
     } else if (form.whatsapp.replace(/\D/g, '').length < 9) {
@@ -208,7 +327,8 @@ export default function PPDBForm() {
     if (!/^\d{16}$/.test(form.noKk)) errs.noKk = 'Nomor KK wajib terdiri dari 16 digit'
     if (form.nikAyah && !/^\d{16}$/.test(form.nikAyah)) errs.nikAyah = 'NIK ayah harus 16 digit'
     if (form.nikIbu && !/^\d{16}$/.test(form.nikIbu)) errs.nikIbu = 'NIK ibu harus 16 digit'
-    if (!form.alamatOrtu.trim()) errs.alamatOrtu = 'Alamat domisili wajib diisi'
+    const resolvedOrtuAddr = sameAddressAsChild ? fullChildAddress : form.alamatOrtu.trim()
+    if (!resolvedOrtuAddr) errs.alamatOrtu = 'Alamat domisili wajib diisi'
     for (const field of customFormFields) {
       if (field.isRequired) {
         const val = customValues[field.code]
@@ -266,13 +386,20 @@ export default function PPDBForm() {
     setIsSubmitting(true)
     setSubmitError(null)
     try {
+      const resolvedGuardianAddress = sameAddressAsChild ? fullChildAddress : form.alamatOrtu.trim()
       const result = await submitPpdbRegistration({
         name: form.nama,
         nik: form.nik,
         birthPlace: form.tempatLahir,
         birthDate: form.tanggalLahir,
         gender: form.jenisKelamin,
-        address: form.alamatOrtu || form.alamat,
+        address: fullChildAddress || resolvedGuardianAddress,
+        kelurahan: form.kelurahan.trim(),
+        kecamatan: form.kecamatan.trim(),
+        kabupatenKota: form.kabupatenKota.trim() || 'Kabupaten Bekasi',
+        latitude: form.latitude,
+        longitude: form.longitude,
+        locationMapsUrl: form.lokasiMapsUrl.trim() || undefined,
         previousSchool: form.asalSekolah,
         program: selectedProgramName,
         track: form.jalur,
@@ -280,11 +407,14 @@ export default function PPDBForm() {
         parentMother: form.namaIbu,
         fatherNik: form.nikAyah,
         motherNik: form.nikIbu,
+        fatherOccupation: form.pekerjaanAyah.trim(),
+        motherOccupation: form.pekerjaanIbu.trim(),
+        monthlyIncome: form.pendapatanBulanan,
         familyCardNumber: form.noKk,
         medicalNotes: form.catatanMedis,
         whatsapp: form.whatsapp,
         email: form.email,
-        guardianAddress: form.alamatOrtu,
+        guardianAddress: resolvedGuardianAddress,
         customFields: customValues,
         notificationPreferences: {
           whatsapp: notifWhatsapp,
@@ -573,6 +703,123 @@ export default function PPDBForm() {
               <label htmlFor="asal-sekolah" className={labelCls}>Asal Daycare / PAUD Sebelumnya (Bila Ada)</label>
               <input id="asal-sekolah" type="text" value={form.asalSekolah} onChange={set('asalSekolah')} placeholder="Kosongkan jika belum pernah sekolah" className={inputCls('asalSekolah')} />
             </div>
+
+            {/* Lokasi Tempat Tinggal Calon Siswa/i */}
+            <div className="sm:col-span-2 rounded-2xl border border-primary/15 bg-cream/70 p-4 sm:p-5 space-y-4">
+              <div className="flex items-start gap-2.5">
+                <MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
+                <div>
+                  <h3 className="font-heading text-sm font-extrabold text-primary">
+                    Lokasi Tempat Tinggal Calon Siswa/i
+                  </h3>
+                  <p className="text-xs text-ink-soft">
+                    Isi alamat lengkap beserta wilayah domisili dan titik peta rumah untuk pemetaan jarak ke sekolah.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label htmlFor="alamat-siswa" className={labelCls}>Alamat Jalan / RT RW / Nomor Rumah *</label>
+                  <textarea
+                    id="alamat-siswa"
+                    rows={2}
+                    value={form.alamat}
+                    onChange={set('alamat')}
+                    placeholder="Contoh: Jl. Melati Blok C2 No. 14 RT 003 / RW 005, Perum Griya Setu"
+                    className={inputCls('alamat')}
+                  />
+                  {errors.alamat && <p className="mt-1 text-xs font-semibold text-warmred">{errors.alamat}</p>}
+                </div>
+
+                <div>
+                  <label htmlFor="kelurahan-siswa" className={labelCls}>Desa / Kelurahan *</label>
+                  <input
+                    id="kelurahan-siswa"
+                    type="text"
+                    value={form.kelurahan}
+                    onChange={set('kelurahan')}
+                    placeholder="Contoh: Cijengkol"
+                    className={inputCls('kelurahan')}
+                  />
+                  {errors.kelurahan && <p className="mt-1 text-xs font-semibold text-warmred">{errors.kelurahan}</p>}
+                </div>
+
+                <div>
+                  <label htmlFor="kecamatan-siswa" className={labelCls}>Kecamatan *</label>
+                  <input
+                    id="kecamatan-siswa"
+                    type="text"
+                    value={form.kecamatan}
+                    onChange={set('kecamatan')}
+                    placeholder="Contoh: Setu"
+                    className={inputCls('kecamatan')}
+                  />
+                  {errors.kecamatan && <p className="mt-1 text-xs font-semibold text-warmred">{errors.kecamatan}</p>}
+                </div>
+
+                <div>
+                  <label htmlFor="kabupaten-siswa" className={labelCls}>Kabupaten / Kota</label>
+                  <input
+                    id="kabupaten-siswa"
+                    type="text"
+                    value={form.kabupatenKota}
+                    onChange={set('kabupatenKota')}
+                    placeholder="Kabupaten Bekasi"
+                    className={inputCls('kabupatenKota')}
+                  />
+                </div>
+
+                <div>
+                  <label htmlFor="lokasi-maps" className={labelCls}>Titik Peta / Tautan Google Maps (Opsional)</label>
+                  <input
+                    id="lokasi-maps"
+                    type="text"
+                    value={form.lokasiMapsUrl}
+                    onChange={handleLocationUrlChange}
+                    placeholder="Klik tombol GPS atau tempel link Google Maps"
+                    className={inputCls('lokasiMapsUrl')}
+                  />
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleDetectGps}
+                  disabled={locatingGps}
+                  className="inline-flex min-h-10 items-center gap-2 rounded-xl border border-primary/25 bg-white px-4 py-2 text-xs font-extrabold text-primary shadow-xs hover:bg-primary hover:text-white transition-colors cursor-pointer disabled:opacity-60"
+                >
+                  <LocateFixed className="h-4 w-4" />
+                  <span>{locatingGps ? 'Mendeteksi Titik GPS...' : 'Ambil Titik Lokasi Saya Saat Ini (GPS)'}</span>
+                </button>
+                {form.latitude !== null && form.longitude !== null && (
+                  <span className="rounded-lg bg-softgreen px-3 py-1.5 font-mono text-xs font-bold text-primary">
+                    Koordinat: {form.latitude}, {form.longitude}
+                  </span>
+                )}
+              </div>
+
+              {gpsStatus && (
+                <p className="text-xs font-medium text-ink-soft">{gpsStatus}</p>
+              )}
+
+              {(form.latitude !== null && form.longitude !== null) || (form.kelurahan.trim() && form.kecamatan.trim()) ? (
+                <div className="overflow-hidden rounded-xl border border-primary/15 bg-white">
+                  <iframe
+                    title="Pratinjau Lokasi Calon Siswa"
+                    src={`https://maps.google.com/maps?q=${encodeURIComponent(
+                      form.latitude !== null && form.longitude !== null
+                        ? `${form.latitude},${form.longitude}`
+                        : `${form.alamat ? form.alamat + ', ' : ''}${form.kelurahan}, ${form.kecamatan}, ${form.kabupatenKota}`,
+                    )}&t=&z=15&ie=UTF8&iwloc=&output=embed`}
+                    className="h-44 w-full border-0"
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                  />
+                </div>
+              ) : null}
+            </div>
           </div>
 
           <div className="flex justify-end pt-4">
@@ -621,6 +868,73 @@ export default function PPDBForm() {
               {errors.nikIbu && <p className="mt-1 text-xs font-semibold text-warmred">{errors.nikIbu}</p>}
             </div>
 
+            {/* Data Pekerjaan & Pendapatan Per Bulan untuk Penyesuaian Biaya */}
+            <div className="sm:col-span-2 rounded-2xl border border-primary/15 bg-cream/70 p-4 sm:p-5 space-y-4">
+              <div>
+                <p className="text-xs font-extrabold uppercase tracking-wider text-primary">
+                  Pekerjaan &amp; Pendapatan Orang Tua (Dasar Penyesuaian Biaya)
+                </p>
+                <p className="mt-0.5 text-xs text-ink-soft">
+                  Data ini dijaga kerahasiaannya dan digunakan oleh pihak sekolah sebagai dasar pertimbangan penyesuaian skema biaya pendidikan.
+                </p>
+              </div>
+
+              <datalist id="daftar-pekerjaan-ortu">
+                {OCCUPATION_SUGGESTIONS.map((job) => (
+                  <option key={job} value={job} />
+                ))}
+              </datalist>
+
+              <div className="grid gap-3.5 sm:grid-cols-2">
+                <div>
+                  <label htmlFor="pekerjaan-ayah" className={labelCls}>Pekerjaan Ayah / Wali *</label>
+                  <input
+                    id="pekerjaan-ayah"
+                    type="text"
+                    list="daftar-pekerjaan-ortu"
+                    value={form.pekerjaanAyah}
+                    onChange={set('pekerjaanAyah')}
+                    placeholder="Pilih atau ketik pekerjaan ayah/wali"
+                    className={inputCls('pekerjaanAyah')}
+                  />
+                  {errors.pekerjaanAyah && <p className="mt-1 text-xs font-semibold text-warmred">{errors.pekerjaanAyah}</p>}
+                </div>
+
+                <div>
+                  <label htmlFor="pekerjaan-ibu" className={labelCls}>Pekerjaan Ibu</label>
+                  <input
+                    id="pekerjaan-ibu"
+                    type="text"
+                    list="daftar-pekerjaan-ortu"
+                    value={form.pekerjaanIbu}
+                    onChange={set('pekerjaanIbu')}
+                    placeholder="Pilih atau ketik pekerjaan ibu"
+                    className={inputCls('pekerjaanIbu')}
+                  />
+                </div>
+
+                <div className="sm:col-span-2">
+                  <label htmlFor="pendapatan-bulanan" className={labelCls}>Pendapatan Gabungan Orang Tua per Bulan *</label>
+                  <select
+                    id="pendapatan-bulanan"
+                    value={form.pendapatanBulanan}
+                    onChange={set('pendapatanBulanan')}
+                    className={inputCls('pendapatanBulanan')}
+                  >
+                    <option value="">-- Pilih rentang pendapatan per bulan --</option>
+                    {MONTHLY_INCOME_OPTIONS.map((opt) => (
+                      <option key={opt} value={opt}>
+                        {opt}
+                      </option>
+                    ))}
+                  </select>
+                  {errors.pendapatanBulanan && (
+                    <p className="mt-1 text-xs font-semibold text-warmred">{errors.pendapatanBulanan}</p>
+                  )}
+                </div>
+              </div>
+            </div>
+
             <div className="sm:col-span-2">
               <label htmlFor="no-kk" className={labelCls}>Nomor Kartu Keluarga *</label>
               <input id="no-kk" type="text" inputMode="numeric" maxLength={16} value={form.noKk} onChange={set('noKk')} placeholder="16 digit nomor KK" className={inputCls('noKk')} />
@@ -638,9 +952,36 @@ export default function PPDBForm() {
               <input id="email-ortu" type="email" autoComplete="email" value={form.email} onChange={set('email')} placeholder="email@contoh.com" className={inputCls('email')} />
             </div>
 
-            <div className="sm:col-span-2">
-              <label htmlFor="alamat-ortu" className={labelCls}>Alamat Domisili Tempat Tinggal *</label>
-              <input id="alamat-ortu" type="text" autoComplete="street-address" value={form.alamatOrtu} onChange={set('alamatOrtu')} placeholder="Alamat jalan, kelurahan, kecamatan" className={inputCls('alamatOrtu')} />
+            <div className="sm:col-span-2 space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label htmlFor="alamat-ortu" className="text-xs font-bold uppercase tracking-wider text-ink-soft">
+                  Alamat Domisili Orang Tua *
+                </label>
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-primary cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={sameAddressAsChild}
+                    onChange={(e) => setSameAddressAsChild(e.target.checked)}
+                    className="h-4 w-4 accent-primary"
+                  />
+                  <span>Sama dengan alamat lokasi calon siswa</span>
+                </label>
+              </div>
+              {sameAddressAsChild ? (
+                <p className="rounded-2xl border border-primary/15 bg-cream px-4 py-3 text-xs font-semibold text-ink-soft">
+                  {fullChildAddress || 'Mengikuti alamat calon siswa pada Langkah 1'}
+                </p>
+              ) : (
+                <input
+                  id="alamat-ortu"
+                  type="text"
+                  autoComplete="street-address"
+                  value={form.alamatOrtu}
+                  onChange={set('alamatOrtu')}
+                  placeholder="Alamat jalan, kelurahan, kecamatan"
+                  className={inputCls('alamatOrtu')}
+                />
+              )}
               {errors.alamatOrtu && <p className="mt-1 text-xs font-semibold text-warmred">{errors.alamatOrtu}</p>}
             </div>
 
@@ -861,6 +1202,25 @@ export default function PPDBForm() {
               <div>
                 <dt className="text-ink-mute">Jalur:</dt>
                 <dd className="font-bold text-primary">{form.jalur}</dd>
+              </div>
+              <div className="sm:col-span-2">
+                <dt className="text-ink-mute">Lokasi Domisili Siswa:</dt>
+                <dd className="font-bold text-ink">{fullChildAddress || '-'}</dd>
+              </div>
+              <div>
+                <dt className="text-ink-mute">Pekerjaan Orang Tua:</dt>
+                <dd className="font-bold text-ink">
+                  {[
+                    form.pekerjaanAyah ? `Ayah: ${form.pekerjaanAyah}` : '',
+                    form.pekerjaanIbu ? `Ibu: ${form.pekerjaanIbu}` : '',
+                  ]
+                    .filter(Boolean)
+                    .join(' • ') || '-'}
+                </dd>
+              </div>
+              <div>
+                <dt className="text-ink-mute">Pendapatan / Bulan:</dt>
+                <dd className="font-bold text-primary">{form.pendapatanBulanan || '-'}</dd>
               </div>
             </dl>
           </div>

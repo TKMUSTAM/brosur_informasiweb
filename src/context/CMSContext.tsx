@@ -77,6 +77,15 @@ type PublicCmsPayload = {
         }>
       }
   >
+  periods?: Array<{
+    id: string
+    name: string
+    status: string
+    academicYear: string
+    generalInterviewScheduledAt?: string | null
+    generalInterviewLocation?: string | null
+    generalInterviewNote?: string | null
+  }>
   waves?: Array<{
     id: string
     code?: string
@@ -257,6 +266,9 @@ export function CMSProvider({ children }: { children: React.ReactNode }) {
           const faqsContent = sections.faqs?.items
           const doasContent = sections.khazanah?.doas
 
+          const activePeriod =
+            result.periods?.find((p) => p.status === 'OPEN') ?? result.periods?.[0] ?? null
+
           return {
             ...prev,
             site: nextSite,
@@ -279,6 +291,13 @@ export function CMSProvider({ children }: { children: React.ReactNode }) {
                   ? { documentTypes: result.documentTypes }
                   : {}),
                 ...(Array.isArray(result.formFields) ? { formFields: result.formFields } : {}),
+                ...(activePeriod
+                  ? {
+                      generalInterviewScheduledAt: activePeriod.generalInterviewScheduledAt ?? null,
+                      generalInterviewLocation: activePeriod.generalInterviewLocation ?? null,
+                      generalInterviewNote: activePeriod.generalInterviewNote ?? null,
+                    }
+                  : {}),
               },
               profile: sections.profile
                 ? { ...(prev.pageContent.profile ?? initialCMSData.pageContent.profile!), ...sections.profile }

@@ -212,6 +212,10 @@ export default function PPDB() {
                   <RiCheckLine className="mt-0.5 h-4 w-4 shrink-0 text-primary-mint" aria-hidden="true" />
                   <span>Potongan Early Bird 10% uang pangkal untuk Gelombang 1.</span>
                 </li>
+                <li className="flex items-start gap-2.5">
+                  <RiCheckLine className="mt-0.5 h-4 w-4 shrink-0 text-primary-mint" aria-hidden="true" />
+                  <span>Pertimbangan penyesuaian biaya berdasarkan pekerjaan &amp; pendapatan orang tua.</span>
+                </li>
               </ul>
             </div>
           </div>
@@ -243,7 +247,18 @@ export default function PPDB() {
               {[
                 { label: 'Gelombang 1 (Early Bird)', value: '1 Januari – 30 April 2026' },
                 { label: 'Gelombang 2 (Reguler)', value: '1 Mei – 10 Juli 2026' },
-                { label: 'Observasi Ramah Anak', value: 'Sesuai jadwal konfirmasi panitia' },
+                {
+                  label: 'Observasi & Wawancara Umum',
+                  value: ppdb.generalInterviewScheduledAt
+                    ? `${new Intl.DateTimeFormat('id-ID', {
+                        timeZone: 'Asia/Jakarta',
+                        dateStyle: 'long',
+                        timeStyle: 'short',
+                      }).format(new Date(ppdb.generalInterviewScheduledAt))} WIB${
+                        ppdb.generalInterviewLocation ? ` (${ppdb.generalInterviewLocation})` : ''
+                      }`
+                    : 'Serentak sesuai jadwal gelombang aktif',
+                },
                 { label: 'MPLS & Masuk Sekolah', value: '17 – 21 Juli 2026' },
               ].map((s) => (
                 <div key={s.label} className="flex flex-col justify-between gap-0.5 sm:flex-row sm:items-center">
