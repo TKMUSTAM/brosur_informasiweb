@@ -29,8 +29,8 @@ let msgId = 1
  * Widget layanan informasi — dirancang seperti chat layanan pelanggan
  * yayasan (bukan asisten AI) agar terasa personal dan profesional.
  */
-export default function ChatWidget() {
-  const [open, setOpen] = useState(false)
+export default function ChatWidget({ defaultOpen = false }: { defaultOpen?: boolean }) {
+  const [open, setOpen] = useState(defaultOpen)
   const [messages, setMessages] = useState<Message[]>(() => [WELCOME])
   const [input, setInput] = useState('')
   const [typing, setTyping] = useState(false)
@@ -140,10 +140,7 @@ export default function ChatWidget() {
             <div className="min-w-0 flex-1">
               <h2 className="truncate font-heading text-base font-extrabold text-primary">Pusat Informasi</h2>
               <p className="flex items-center gap-1.5 text-xs font-medium text-ink-mute">
-                <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-primary-mint opacity-60" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-primary-mint" />
-                </span>
+                <span className="inline-flex h-2 w-2 rounded-full bg-primary-mint" aria-hidden="true" />
                 Admin online, balasan cepat
               </p>
             </div>

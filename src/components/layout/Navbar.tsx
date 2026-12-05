@@ -1,7 +1,6 @@
-import { useEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation } from 'react-router-dom'
 import Logo from './Logo'
-import SearchOverlay from './SearchOverlay'
 import { navItems, type NavItem } from '../../data/site'
 import { useCMS } from '../../hooks/useCMS'
 import { getPageIcon } from '../icons/pageIconUtils'
@@ -13,6 +12,9 @@ import {
   RiArrowRightLine,
 } from '../icons/PageIcons'
 
+const loadSearchOverlay = () => import('./SearchOverlay')
+const SearchOverlay = lazy(loadSearchOverlay)
+
 export default function Navbar() {
   const { data } = useCMS()
   const site = data.site
@@ -20,14 +22,20 @@ export default function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
+  const [searchActivated, setSearchActivated] = useState(false)
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null)
   const [mobileAccordion, setMobileAccordion] = useState<string | null>(null)
   const location = useLocation()
   const dropdownTimer = useRef<number | null>(null)
+  const scrolledRef = useRef(false)
 
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 16)
+      const next = window.scrollY > 16
+      if (next !== scrolledRef.current) {
+        scrolledRef.current = next
+        setScrolled(next)
+      }
     }
     handleScroll()
     window.addEventListener('scroll', handleScroll, { passive: true })
@@ -51,6 +59,7 @@ export default function Navbar() {
 
   const openSearch = () => {
     setMobileOpen(false)
+    setSearchActivated(true)
     setSearchOpen(true)
   }
 
@@ -76,9 +85,9 @@ export default function Navbar() {
     <header className="sticky top-0 z-50 w-full">
       {/* MAIN NAVIGATION BAR */}
       <div
-        className={`w-full transition-all duration-200 ${
+        className={`w-full transition-colors duration-200 ${
           scrolled
-            ? 'bg-white/95 shadow-soft backdrop-blur-md py-2.5'
+            ? 'border-b border-primary/10 bg-white py-2.5 shadow-soft'
             : 'bg-white py-3'
         }`}
       >
@@ -175,6 +184,12 @@ export default function Navbar() {
             {/* Search Button */}
             <button
               type="button"
+              onPointerEnter={() => {
+                void loadSearchOverlay()
+              }}
+              onFocus={() => {
+                void loadSearchOverlay()
+              }}
               onClick={openSearch}
               aria-label="Cari di website"
               className="flex h-10 w-10 items-center justify-center rounded-xl border border-primary/15 bg-white text-ink-soft transition-colors hover:border-primary/40 hover:bg-cream hover:text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
@@ -228,7 +243,11 @@ export default function Navbar() {
       </div>
 
       {/* SEARCH OVERLAY */}
-      <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
+      {searchActivated && (
+        <Suspense fallback={null}>
+          <SearchOverlay open={searchOpen} onClose={() => setSearchOpen(false)} />
+        </Suspense>
+      )}
 
       {/* MOBILE DRAWER OVERLAY */}
       {mobileOpen && (

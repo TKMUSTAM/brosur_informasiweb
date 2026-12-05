@@ -1,6 +1,7 @@
 import PageHeader from '../components/layout/PageHeader'
 import SectionHeading from '../components/ui/SectionHeading'
 import Reveal from '../components/ui/Reveal'
+import OptimizedImage from '../components/ui/OptimizedImage'
 import { useSEO } from '../hooks/useSEO'
 import { useCMS } from '../hooks/useCMS'
 
@@ -35,11 +36,12 @@ export default function Profil() {
         <div className="mx-auto max-w-7xl">
           <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
             <Reveal className="overflow-hidden rounded-2xl bg-cream">
-              <img
+              <OptimizedImage
                 src={profile.image}
                 alt={profile.imageAlt || 'Lingkungan belajar KB & TK Internasional Al Mustam'}
                 width="720"
                 height="540"
+                loading="lazy"
                 className="aspect-[4/3] w-full object-cover"
               />
             </Reveal>

@@ -1,4 +1,5 @@
 import Scene, { type PaletteKey } from './Scene'
+import OptimizedImage from '../ui/OptimizedImage'
 
 type ContentImageProps = {
   image?: string
@@ -15,7 +16,7 @@ type ContentImageProps = {
  */
 export default function ContentImage({ image, scene, palette, className, alt }: ContentImageProps) {
   if (image) {
-    return <img src={image} alt={alt ?? ''} loading="lazy" className={`object-cover ${className ?? ''}`} />
+    return <OptimizedImage src={image} alt={alt ?? ''} loading="lazy" className={`object-cover ${className ?? ''}`} />
   }
   return <Scene scene={scene as never} palette={palette} className={className} />
 }

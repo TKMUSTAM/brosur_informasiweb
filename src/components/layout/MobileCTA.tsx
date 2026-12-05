@@ -14,7 +14,7 @@ export default function MobileCTA() {
 
   return (
     <nav aria-label="Aksi cepat orang tua" className="fixed inset-x-3 bottom-3 z-40 lg:hidden">
-      <div className="flex items-center gap-2 rounded-2xl border border-primary/15 bg-white/95 p-2 shadow-lift backdrop-blur-xl">
+      <div className="flex items-center gap-2 rounded-2xl border border-primary/15 bg-white p-2 shadow-lift">
         <a
           href={`https://wa.me/${site.contact.whatsapp}?text=${encodeURIComponent('Assalamualaikum Admin, saya ingin bertanya seputar pendaftaran TK Islam Al-Mustam.')}`}
           target="_blank"

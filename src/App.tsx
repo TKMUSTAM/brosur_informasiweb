@@ -2,8 +2,9 @@ import { Suspense, lazy, useCallback, useEffect, useState } from 'react'
 import { Route, Routes, Navigate } from 'react-router-dom'
 import Layout from './components/layout/Layout'
 import PageLoader, { LogoRingSpinner } from './components/layout/PageLoader'
-import BrochurePopup from './components/ui/BrochurePopup'
 import Home from './pages/Home'
+
+const BrochurePopup = lazy(() => import('./components/ui/BrochurePopup'))
 
 const Profil = lazy(() => import('./pages/Profil'))
 const Sejarah = lazy(() => import('./pages/Sejarah'))
@@ -48,7 +49,11 @@ export default function App() {
   return (
     <>
       <PageLoader onFinish={handleLoaderFinish} />
-      <BrochurePopup ready={loaderDone} />
+      {loaderDone && (
+        <Suspense fallback={null}>
+          <BrochurePopup ready={loaderDone} />
+        </Suspense>
+      )}
       <Suspense fallback={<RouteFallback />}>
         <Routes>
         <Route element={<Layout />}>

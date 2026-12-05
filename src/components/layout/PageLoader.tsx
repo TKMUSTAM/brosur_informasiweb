@@ -1,4 +1,18 @@
 import { useEffect, useState } from 'react'
+import { isLowEndDevice } from '../../lib/devicePerf'
+import OptimizedImage from '../ui/OptimizedImage'
+
+const BOOT_SESSION_KEY = 'mustam_booted'
+
+function shouldSkipBootSplash(): boolean {
+  if (typeof window === 'undefined') return true
+  if (isLowEndDevice()) return true
+  try {
+    return window.sessionStorage.getItem(BOOT_SESSION_KEY) === '1'
+  } catch {
+    return false
+  }
+}
 
 export function LogoRingSpinner({ size = 136 }: { size?: number }) {
   const logoSize = Math.round(size * 0.56)
@@ -15,7 +29,6 @@ export function LogoRingSpinner({ size = 136 }: { size?: number }) {
         className="absolute inset-0 h-full w-full"
         fill="none"
       >
-        {/* Subtle base circle track */}
         <circle
           cx="72"
           cy="72"
@@ -23,8 +36,6 @@ export function LogoRingSpinner({ size = 136 }: { size?: number }) {
           stroke="rgba(15, 68, 53, 0.1)"
           strokeWidth="2.5"
         />
-
-        {/* Primary emerald sweeping arc */}
         <circle
           cx="72"
           cy="72"
@@ -35,8 +46,6 @@ export function LogoRingSpinner({ size = 136 }: { size?: number }) {
           strokeDasharray="130 272"
           className="logo-ring-primary origin-center"
         />
-
-        {/* Secondary gold counter-accent arc */}
         <circle
           cx="72"
           cy="72"
@@ -49,8 +58,8 @@ export function LogoRingSpinner({ size = 136 }: { size?: number }) {
         />
       </svg>
 
-      {/* Centered Official Al Mustam Logo */}
-      <img
+      {/* Centered Official Al Mustam Logo (WebP 11 KB with PNG fallback) */}
+      <OptimizedImage
         src="/images/logo-almustam.png"
         alt="Logo KB & TK Internasional Al Mustam"
         width={logoSize}
@@ -63,15 +72,30 @@ export function LogoRingSpinner({ size = 136 }: { size?: number }) {
 }
 
 export default function PageLoader({ onFinish }: { onFinish?: () => void }) {
-  const [phase, setPhase] = useState<'visible' | 'leaving' | 'done'>('visible')
+  const [phase, setPhase] = useState<'visible' | 'leaving' | 'done'>(() =>
+    shouldSkipBootSplash() ? 'done' : 'visible',
+  )
 
   useEffect(() => {
+    if (phase === 'done') {
+      onFinish?.()
+      return
+    }
+
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    const minDelay = prefersReduced ? 150 : 950
+    const minDelay = prefersReduced ? 60 : 180
 
     let leaveTimer: number | undefined
     let unmountTimer: number | undefined
     const startedAt = Date.now()
+
+    const markBooted = () => {
+      try {
+        window.sessionStorage.setItem(BOOT_SESSION_KEY, '1')
+      } catch {
+        // ignore storage quota / private mode
+      }
+    }
 
     const finish = () => {
       const elapsed = Date.now() - startedAt
@@ -80,9 +104,10 @@ export default function PageLoader({ onFinish }: { onFinish?: () => void }) {
       leaveTimer = window.setTimeout(() => {
         setPhase('leaving')
         unmountTimer = window.setTimeout(() => {
+          markBooted()
           setPhase('done')
           onFinish?.()
-        }, prefersReduced ? 80 : 380)
+        }, prefersReduced ? 60 : 160)
       }, remaining)
     }
 
@@ -90,8 +115,7 @@ export default function PageLoader({ onFinish }: { onFinish?: () => void }) {
       finish()
     } else {
       window.addEventListener('load', finish, { once: true })
-      // Failsafe so loader never hangs on slow third-party resources
-      const fallback = window.setTimeout(finish, 2200)
+      const fallback = window.setTimeout(finish, 900)
       return () => {
         window.removeEventListener('load', finish)
         window.clearTimeout(fallback)
@@ -104,7 +128,7 @@ export default function PageLoader({ onFinish }: { onFinish?: () => void }) {
       if (leaveTimer) window.clearTimeout(leaveTimer)
       if (unmountTimer) window.clearTimeout(unmountTimer)
     }
-  }, [onFinish])
+  }, [onFinish, phase])
 
   if (phase === 'done') return null
 
@@ -113,8 +137,8 @@ export default function PageLoader({ onFinish }: { onFinish?: () => void }) {
       role="status"
       aria-live="polite"
       aria-label="Memuat website KB & TK Internasional Al Mustam"
-      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-cream transition-all duration-380 ease-out ${
-        phase === 'leaving' ? 'pointer-events-none opacity-0 scale-[1.03]' : 'opacity-100 scale-100'
+      className={`fixed inset-0 z-[100] flex flex-col items-center justify-center bg-cream transition-opacity duration-150 ease-out ${
+        phase === 'leaving' ? 'pointer-events-none opacity-0' : 'opacity-100'
       }`}
     >
       <LogoRingSpinner size={140} />

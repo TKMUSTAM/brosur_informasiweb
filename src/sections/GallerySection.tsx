@@ -4,6 +4,7 @@ import SectionHeading from '../components/ui/SectionHeading'
 import GalleryCard from '../components/cards/GalleryCard'
 import { ButtonLink } from '../components/ui/Buttons'
 import Reveal from '../components/ui/Reveal'
+import OptimizedImage from '../components/ui/OptimizedImage'
 import { useCMS } from '../hooks/useCMS'
 import type { GalleryItem } from '../types/cms'
 
@@ -69,7 +70,7 @@ export default function GallerySection() {
 
       {selected && (
         <div
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-primary-deep/95 p-4 sm:p-6 backdrop-blur-md"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-primary-deep/95 p-4 sm:p-6"
           role="dialog"
           aria-modal="true"
           aria-label={selected.title}
@@ -86,7 +87,7 @@ export default function GallerySection() {
 
           <div className="w-full max-w-4xl" onClick={(e) => e.stopPropagation()}>
             <div className="overflow-hidden rounded-3xl border border-white/20 bg-black/40 shadow-2xl">
-              <img
+              <OptimizedImage
                 src={selected.image ?? '/images/content/galeri-1.jpg'}
                 alt={selected.imageAlt || selected.title}
                 className="mx-auto max-h-[75vh] w-full object-contain"

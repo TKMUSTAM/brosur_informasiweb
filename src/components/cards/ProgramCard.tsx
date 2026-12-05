@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import Reveal from '../ui/Reveal'
+import OptimizedImage from '../ui/OptimizedImage'
 import type { ProgramItem } from '../../types/cms'
 import { RiArrowRightLine } from 'react-icons/ri'
 
@@ -9,7 +10,7 @@ export default function ProgramCard({ program, index = 0 }: { program: ProgramIt
       <article className="group flex h-full flex-col overflow-hidden rounded-2xl bg-cream/60 transition-colors duration-200 hover:bg-cream">
         {/* Foto Program */}
         <div className="relative aspect-[16/10] w-full overflow-hidden bg-cream">
-          <img
+          <OptimizedImage
             src={program.image}
             alt={program.imageAlt || program.name}
             width="640"

@@ -32,6 +32,24 @@
       content="KB, Kelompok A, dan Kelompok B berbasis Kurikulum Merdeka PAUD, BTQ & Juz 'Amma, STEAM, serta Proyek P5."
     />
 
+    <!-- Preload responsive WebP LCP hero image to start parallel to JS bundle -->
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="/images/content/hero-school-640w.webp"
+      media="(max-width: 767px)"
+      fetchpriority="high"
+    />
+    <link
+      rel="preload"
+      as="image"
+      type="image/webp"
+      href="/images/content/hero-school.webp"
+      media="(min-width: 768px)"
+      fetchpriority="high"
+    />
+
     <!-- Fonts: Plus Jakarta Sans & Inter -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />

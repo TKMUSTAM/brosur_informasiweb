@@ -129,7 +129,7 @@ export default function SearchOverlay({ open, onClose }: Props) {
         type="button"
         aria-label="Tutup pencarian"
         onClick={onClose}
-        className="absolute inset-0 cursor-default bg-primary-deep/60 backdrop-blur-sm"
+        className="absolute inset-0 cursor-default bg-primary-deep/75"
       />
 
       {/* panel */}

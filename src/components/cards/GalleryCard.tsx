@@ -1,5 +1,6 @@
 import { Expand } from 'lucide-react'
 import type { GalleryItem } from '../../types/cms'
+import OptimizedImage from '../ui/OptimizedImage'
 
 export default function GalleryCard({
   item,
@@ -17,7 +18,7 @@ export default function GalleryCard({
       className={`group relative block w-full overflow-hidden rounded-2xl bg-cream text-left focus-visible:outline-3 focus-visible:outline-gold ${aspectClass}`}
       aria-label={`Lihat foto dokumentasi: ${item.title}`}
     >
-      <img
+      <OptimizedImage
         src={item.image ?? '/images/content/galeri-1.jpg'}
         alt={item.imageAlt || item.title}
         width="640"
@@ -37,7 +38,7 @@ export default function GalleryCard({
               {item.title}
             </h3>
           </div>
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-white/15 text-white backdrop-blur-xs transition-colors group-hover:bg-gold group-hover:text-primary-deep">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-black/45 text-white transition-colors group-hover:bg-gold group-hover:text-primary-deep">
             <Expand className="h-3.5 w-3.5" />
           </span>
         </div>

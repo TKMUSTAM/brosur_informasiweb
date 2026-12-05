@@ -297,3 +297,38 @@ h6 {
   background: rgb(15 68 53 / 0.2);
   border-radius: 4px;
 }
+
+/* ===== Below-the-Fold Containment & Low-End Device Adaptation ===== */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
+}
+
+@supports not (content-visibility: auto) {
+  .cv-auto {
+    contain: layout style paint;
+  }
+}
+
+html.low-perf {
+  scroll-behavior: auto;
+}
+
+html.low-perf .reveal {
+  opacity: 1 !important;
+  transform: none !important;
+  transition: none !important;
+}
+
+html.low-perf *,
+html.low-perf *::before,
+html.low-perf *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html.low-perf .logo-ring-primary,
+html.low-perf .logo-ring-gold,
+html.low-perf .typing-dot {
+  animation: none !important;
+}

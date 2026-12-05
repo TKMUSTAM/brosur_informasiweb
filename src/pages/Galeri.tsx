@@ -3,6 +3,7 @@ import { X, Image as ImageIcon } from 'lucide-react'
 import PageHeader from '../components/layout/PageHeader'
 import GalleryCard from '../components/cards/GalleryCard'
 import Reveal from '../components/ui/Reveal'
+import OptimizedImage from '../components/ui/OptimizedImage'
 import { useSEO } from '../hooks/useSEO'
 import { useCMS } from '../hooks/useCMS'
 import { galleryCategories } from '../data/gallery'
@@ -149,7 +150,7 @@ export default function Galeri() {
       {selected && (
         <div
           ref={lightboxRef}
-          className="fixed inset-0 z-[70] flex items-center justify-center bg-primary-deep/95 p-4 sm:p-6 backdrop-blur-md"
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-primary-deep/95 p-4 sm:p-6"
           role="dialog"
           aria-modal="true"
           aria-label={selected.title}
@@ -166,7 +167,7 @@ export default function Galeri() {
 
           <div className="max-w-4xl w-full" onClick={(e) => e.stopPropagation()}>
             <div className="overflow-hidden rounded-3xl border border-white/20 bg-black/40 shadow-2xl">
-              <img
+              <OptimizedImage
                 src={selected.image ?? '/images/content/galeri-1.jpg'}
                 alt={selected.imageAlt || selected.title}
                 className="max-h-[75vh] w-full object-contain mx-auto"

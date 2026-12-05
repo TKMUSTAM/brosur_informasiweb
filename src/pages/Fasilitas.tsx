@@ -1,6 +1,7 @@
 import PageHeader from '../components/layout/PageHeader'
 import Reveal from '../components/ui/Reveal'
 import Icon from '../components/ui/Icon'
+import OptimizedImage from '../components/ui/OptimizedImage'
 import { useSEO } from '../hooks/useSEO'
 import { useCMS } from '../hooks/useCMS'
 
@@ -30,9 +31,11 @@ export default function Fasilitas() {
               <Reveal key={f.title} delay={i * 60} className="h-full">
                 <div className="flex h-full flex-col rounded-2xl bg-white p-6">
                   {f.image && (
-                    <img
+                    <OptimizedImage
                       src={f.image}
                       alt={f.imageAlt || f.title}
+                      width="640"
+                      height="360"
                       className="mb-4 aspect-[16/9] w-full rounded-xl object-cover"
                       loading="lazy"
                     />

@@ -1,12 +1,13 @@
 import { Link } from 'react-router-dom'
 import { site } from '../../data/site'
+import OptimizedImage from '../ui/OptimizedImage'
 
 /**
  * Logo Resmi KB & TK Mandiri / Internasional Al Mustam.
  */
 export function LogoEmblem({ size = 44, light = false }: { size?: number; light?: boolean }) {
   return (
-    <img
+    <OptimizedImage
       src="/images/logo-almustam.png"
       alt=""
       aria-hidden="true"
