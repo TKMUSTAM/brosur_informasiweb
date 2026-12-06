@@ -5,9 +5,13 @@ export type PpdbRegistrationPayload = {
   birthDate: string
   gender: string
   address: string
+  rt?: string
+  rw?: string
   kelurahan: string
   kecamatan: string
   kabupatenKota: string
+  provinsi: string
+  kodePos?: string
   latitude?: number | null
   longitude?: number | null
   locationMapsUrl?: string

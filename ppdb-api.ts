@@ -45,9 +45,13 @@ type RegistrationInput = {
   birthDate?: unknown;
   gender?: unknown;
   address?: unknown;
+  rt?: unknown;
+  rw?: unknown;
   kelurahan?: unknown;
   kecamatan?: unknown;
   kabupatenKota?: unknown;
+  provinsi?: unknown;
+  kodePos?: unknown;
   latitude?: unknown;
   longitude?: unknown;
   locationMapsUrl?: unknown;
@@ -84,9 +88,13 @@ type NormalizedRegistration = {
   birthDate: string;
   gender: "L" | "P";
   address: string | null;
+  rt: string | null;
+  rw: string | null;
   kelurahan: string | null;
   kecamatan: string | null;
   kabupatenKota: string | null;
+  provinsi: string | null;
+  kodePos: string | null;
   latitude: number | null;
   longitude: number | null;
   locationMapsUrl: string | null;
@@ -236,9 +244,19 @@ function normalizeRegistration(input: RegistrationInput): NormalizedRegistration
   const fatherOccupation = cleanText(input.fatherOccupation, 120) || null;
   const motherOccupation = cleanText(input.motherOccupation, 120) || null;
   const monthlyIncome = cleanText(input.monthlyIncome, 80);
+  const rawRt = cleanText(input.rt, 10).replace(/\D/g, "");
+  const rawRw = cleanText(input.rw, 10).replace(/\D/g, "");
+  const rt = rawRt ? rawRt.padStart(3, "0").slice(-4) : null;
+  const rw = rawRw ? rawRw.padStart(3, "0").slice(-4) : null;
   const kelurahan = cleanText(input.kelurahan, 100) || null;
   const kecamatan = cleanText(input.kecamatan, 100) || null;
   const kabupatenKota = cleanText(input.kabupatenKota, 100) || "Kabupaten Bekasi";
+  const provinsi = cleanText(input.provinsi, 100) || "Jawa Barat";
+  const rawKodePos = cleanText(input.kodePos, 10).replace(/\D/g, "");
+  if (rawKodePos && rawKodePos.length !== 5) {
+    throw new Error("Kode pos harus terdiri dari 5 digit angka.");
+  }
+  const kodePos = rawKodePos || null;
   const rawLocationUrl = cleanText(input.locationMapsUrl, 500);
   let latitude = parseCoord(input.latitude, -90, 90);
   let longitude = parseCoord(input.longitude, -180, 180);
@@ -296,9 +314,13 @@ function normalizeRegistration(input: RegistrationInput): NormalizedRegistration
     birthDate,
     gender: rawGender.startsWith("p") ? "P" : "L",
     address: cleanText(input.address, 1000) || null,
+    rt,
+    rw,
     kelurahan,
     kecamatan,
     kabupatenKota,
+    provinsi,
+    kodePos,
     latitude,
     longitude,
     locationMapsUrl,
@@ -360,9 +382,13 @@ const applicationSelect = `
     a.tempat_lahir AS "tempatLahir",
     a.nik_calon_siswa AS nik,
     a.alamat AS alamat,
+    COALESCE(a.rt, a.data_tambahan->>'rt', '') AS rt,
+    COALESCE(a.rw, a.data_tambahan->>'rw', '') AS rw,
     COALESCE(a.kelurahan, a.data_tambahan->>'kelurahan', '') AS kelurahan,
     COALESCE(a.kecamatan, a.data_tambahan->>'kecamatan', '') AS kecamatan,
     COALESCE(a.kabupaten_kota, a.data_tambahan->>'kabupatenKota', '') AS "kabupatenKota",
+    COALESCE(a.provinsi, a.data_tambahan->>'provinsi', '') AS provinsi,
+    COALESCE(a.kode_pos, a.data_tambahan->>'kodePos', '') AS "kodePos",
     a.latitude::float AS latitude,
     a.longitude::float AS longitude,
     COALESCE(a.lokasi_maps_url, a.data_tambahan->>'locationMapsUrl', '') AS "lokasiMapsUrl",
@@ -1373,9 +1399,13 @@ app.post("/registrations", async (c) => {
       fatherOccupation: registration.fatherOccupation,
       motherOccupation: registration.motherOccupation,
       monthlyIncome: registration.monthlyIncome,
+      rt: registration.rt,
+      rw: registration.rw,
       kelurahan: registration.kelurahan,
       kecamatan: registration.kecamatan,
       kabupatenKota: registration.kabupatenKota,
+      provinsi: registration.provinsi,
+      kodePos: registration.kodePos,
       latitude: registration.latitude,
       longitude: registration.longitude,
       locationMapsUrl: registration.locationMapsUrl,
@@ -1397,9 +1427,13 @@ app.post("/registrations", async (c) => {
          tempat_lahir,
          tanggal_lahir,
          alamat,
+         rt,
+         rw,
          kelurahan,
          kecamatan,
          kabupaten_kota,
+         provinsi,
+         kode_pos,
          latitude,
          longitude,
          lokasi_maps_url,
@@ -1415,8 +1449,8 @@ app.post("/registrations", async (c) => {
          tanggal_daftar
        ) VALUES (
          $1, $2, $3, $4, $5, $6, $7, $8, $9,
-         $10, $11, $12, $13, $14, $15,
-         $16, $17, $18, $19, $20, $21, $22, $23::jsonb, 'SUBMITTED', NOW()
+         $10, $11, $12, $13, $14, $15, $16, $17, $18, $19,
+         $20, $21, $22, $23, $24, $25, $26, $27::jsonb, 'SUBMITTED', NOW()
        )
        RETURNING id, dibuat_pada`,
       [
@@ -1429,9 +1463,13 @@ app.post("/registrations", async (c) => {
         registration.birthPlace,
         registration.birthDate,
         registration.address ?? registration.guardianAddress,
+        registration.rt,
+        registration.rw,
         registration.kelurahan,
         registration.kecamatan,
         registration.kabupatenKota,
+        registration.provinsi,
+        registration.kodePos,
         registration.latitude,
         registration.longitude,
         registration.locationMapsUrl,
@@ -2227,9 +2265,13 @@ app.patch("/registrations/:id", async (c) => {
       const nextSkemaBiaya = typeof meta.skemaBiaya === "string" ? cleanText(meta.skemaBiaya, 100) : undefined;
       const nextCatatanBiaya = typeof meta.catatanBiaya === "string" ? cleanText(meta.catatanBiaya, 500) : undefined;
       const nextAlamat = typeof meta.alamat === "string" ? cleanText(meta.alamat, 1000) : undefined;
+      const nextRt = typeof meta.rt === "string" ? cleanText(meta.rt, 10).replace(/\D/g, "") : undefined;
+      const nextRw = typeof meta.rw === "string" ? cleanText(meta.rw, 10).replace(/\D/g, "") : undefined;
       const nextKelurahan = typeof meta.kelurahan === "string" ? cleanText(meta.kelurahan, 100) : undefined;
       const nextKecamatan = typeof meta.kecamatan === "string" ? cleanText(meta.kecamatan, 100) : undefined;
       const nextKabupatenKota = typeof meta.kabupatenKota === "string" ? cleanText(meta.kabupatenKota, 100) : undefined;
+      const nextProvinsi = typeof meta.provinsi === "string" ? cleanText(meta.provinsi, 100) : undefined;
+      const nextKodePos = typeof meta.kodePos === "string" ? cleanText(meta.kodePos, 10).replace(/\D/g, "") : undefined;
       const nextLokasiMapsUrl = typeof meta.lokasiMapsUrl === "string" ? cleanText(meta.lokasiMapsUrl, 500) : undefined;
       const parsedCoords = nextLokasiMapsUrl ? extractCoordsFromText(nextLokasiMapsUrl) : null;
 
@@ -2252,6 +2294,10 @@ app.patch("/registrations/:id", async (c) => {
       if (nextEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(nextEmail)) {
         await client.query("ROLLBACK");
         return c.json({ error: "Format alamat email tidak valid." }, 400);
+      }
+      if (nextKodePos && nextKodePos.length !== 5) {
+        await client.query("ROLLBACK");
+        return c.json({ error: "Kode pos harus terdiri dari 5 digit angka." }, 400);
       }
 
       const dbTrack =
@@ -2278,6 +2324,10 @@ app.patch("/registrations/:id", async (c) => {
              longitude = CASE WHEN $19::numeric IS NOT NULL THEN $19::numeric ELSE longitude END,
              skema_penyesuaian_biaya = CASE WHEN $20::boolean THEN NULLIF($21, '') ELSE skema_penyesuaian_biaya END,
              catatan_penyesuaian_biaya = CASE WHEN $22::boolean THEN NULLIF($23, '') ELSE catatan_penyesuaian_biaya END,
+             provinsi = CASE WHEN $24::boolean THEN NULLIF($25, '') ELSE provinsi END,
+             rt = CASE WHEN $26::boolean THEN NULLIF($27, '') ELSE rt END,
+             rw = CASE WHEN $28::boolean THEN NULLIF($29, '') ELSE rw END,
+             kode_pos = CASE WHEN $30::boolean THEN NULLIF($31, '') ELSE kode_pos END,
              diperbarui_pada = NOW()
          WHERE id = $1`,
         [
@@ -2304,6 +2354,14 @@ app.patch("/registrations/:id", async (c) => {
           nextSkemaBiaya ?? "",
           nextCatatanBiaya !== undefined,
           nextCatatanBiaya ?? "",
+          nextProvinsi !== undefined,
+          nextProvinsi ?? "",
+          nextRt !== undefined,
+          nextRt ? nextRt.padStart(3, "0").slice(-4) : "",
+          nextRw !== undefined,
+          nextRw ? nextRw.padStart(3, "0").slice(-4) : "",
+          nextKodePos !== undefined,
+          nextKodePos ?? "",
         ],
       );
 

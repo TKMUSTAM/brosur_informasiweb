@@ -73,6 +73,30 @@
 }
 
 /* ===== Base ===== */
+@layer base {
+  a[href],
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  label[for],
+  input[type="checkbox"]:not(:disabled),
+  input[type="radio"]:not(:disabled),
+  input[type="file"]:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="switch"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  button:disabled,
+  select:disabled,
+  input:disabled,
+  textarea:disabled,
+  [aria-disabled="true"] {
+    cursor: not-allowed;
+  }
+}
+
 html {
   scroll-behavior: smooth;
 }
@@ -101,10 +125,11 @@ h6 {
   color: var(--color-primary-deep);
 }
 
-/* Accessible focus */
+/* Accessible focus (>= 3:1 on both light cream/white and dark emerald surfaces) */
 :focus-visible {
-  outline: 3px solid var(--color-gold);
-  outline-offset: 3px;
+  outline: 3px solid var(--color-primary);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 2px #ffffff;
   border-radius: 4px;
 }
 
