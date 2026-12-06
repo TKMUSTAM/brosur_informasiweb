@@ -18,6 +18,7 @@ import {
   Users,
 } from 'lucide-react'
 import { Button } from '../ui/Buttons'
+import SearchableSelect, { type SelectOptionItem } from '../ui/SearchableSelect'
 import { useCMS } from '../../hooks/useCMS'
 import { programs as defaultPrograms } from '../../data/programs'
 import {
@@ -338,6 +339,49 @@ export default function PPDBForm() {
     return wilayahProvDetail.villages[selectedDistrictCode] ?? []
   }, [wilayahProvDetail, selectedDistrictCode])
 
+  const birthPlaceSelectOptions = useMemo<SelectOptionItem[]>(
+    () => birthPlaceSuggestions.map((city) => ({ value: city, label: city })),
+    [birthPlaceSuggestions],
+  )
+
+  const provinceSelectOptions = useMemo<SelectOptionItem[]>(
+    () => (wilayahIndex?.provinces ?? []).map(([, name]) => ({ value: name, label: name })),
+    [wilayahIndex],
+  )
+
+  const regencySelectOptions = useMemo<SelectOptionItem[]>(
+    () => regencyOptions.map(([, name]) => ({ value: name, label: name })),
+    [regencyOptions],
+  )
+
+  const districtSelectOptions = useMemo<SelectOptionItem[]>(() => {
+    if (prioritizedBekasiDistricts) {
+      return [
+        ...prioritizedBekasiDistricts.priority.map(([, name]) => ({
+          value: name,
+          label: name,
+          group: 'Sekitar Sekolah (Terdekat)',
+        })),
+        ...prioritizedBekasiDistricts.rest.map(([, name]) => ({
+          value: name,
+          label: name,
+          group: 'Kecamatan Lainnya di Kabupaten Bekasi',
+        })),
+      ]
+    }
+    return districtOptions.map(([, name]) => ({ value: name, label: name }))
+  }, [prioritizedBekasiDistricts, districtOptions])
+
+  const villageSelectOptions = useMemo<SelectOptionItem[]>(
+    () => villageOptions.map((name) => ({ value: name, label: name })),
+    [villageOptions],
+  )
+
+  const incomeSelectOptions = useMemo<SelectOptionItem[]>(
+    () => MONTHLY_INCOME_OPTIONS.map((opt) => ({ value: opt, label: opt })),
+    [],
+  )
+
   const useManualRegionFallback = Boolean(wilayahError)
   const isCustomKecamatan =
     useManualRegionFallback ||
@@ -458,8 +502,7 @@ export default function PPDBForm() {
       clearError(key)
     }
 
-  const handleProvinceChange = (e: React.ChangeEvent<HTMLSelectElement | HTMLInputElement>) => {
-    const val = e.target.value
+  const applyProvinceValue = (val: string) => {
     setManualKecamatan(false)
     setManualKelurahan(false)
     setForm((prev) => ({
@@ -472,8 +515,7 @@ export default function PPDBForm() {
     clearError('provinsi', 'kabupatenKota', 'kecamatan', 'kelurahan')
   }
 
-  const handleRegencyChange = (e: React.ChangeEvent<HTMLSelectElement | HTMLInputElement>) => {
-    const val = e.target.value
+  const applyRegencyValue = (val: string) => {
     setManualKecamatan(false)
     setManualKelurahan(false)
     setForm((prev) => ({
@@ -485,12 +527,15 @@ export default function PPDBForm() {
     clearError('kabupatenKota', 'kecamatan', 'kelurahan')
   }
 
-  const handleDistrictSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const val = e.target.value
+  const applyDistrictSelection = (val: string, meta?: { fromCustomQuery?: boolean; customQueryText?: string }) => {
     if (val === MANUAL_WILAYAH_VALUE) {
+      const prefill = meta?.fromCustomQuery && meta.customQueryText ? meta.customQueryText : ''
       setManualKecamatan(true)
       setManualKelurahan(true)
-      setForm((prev) => ({ ...prev, kecamatan: '', kelurahan: '' }))
+      setForm((prev) => ({ ...prev, kecamatan: prefill, kelurahan: '' }))
+      window.requestAnimationFrame(() => {
+        document.getElementById('kecamatan-siswa')?.focus({ preventScroll: true })
+      })
     } else {
       setManualKecamatan(false)
       setManualKelurahan(false)
@@ -499,11 +544,14 @@ export default function PPDBForm() {
     clearError('kecamatan', 'kelurahan')
   }
 
-  const handleVillageSelect = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    const val = e.target.value
+  const applyVillageSelection = (val: string, meta?: { fromCustomQuery?: boolean; customQueryText?: string }) => {
     if (val === MANUAL_WILAYAH_VALUE) {
+      const prefill = meta?.fromCustomQuery && meta.customQueryText ? meta.customQueryText : ''
       setManualKelurahan(true)
-      setForm((prev) => ({ ...prev, kelurahan: '' }))
+      setForm((prev) => ({ ...prev, kelurahan: prefill }))
+      window.requestAnimationFrame(() => {
+        document.getElementById('kelurahan-siswa')?.focus({ preventScroll: true })
+      })
     } else {
       setManualKelurahan(false)
       setForm((prev) => ({ ...prev, kelurahan: val }))
@@ -1018,12 +1066,6 @@ export default function PPDBForm() {
             </div>
           </div>
 
-          <datalist id="daftar-kota-kelahiran">
-            {birthPlaceSuggestions.map((city) => (
-              <option key={city} value={city} />
-            ))}
-          </datalist>
-
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="sm:col-span-2">
               <label htmlFor="nama" className={labelCls}>Nama Lengkap Anak *</label>
@@ -1065,20 +1107,40 @@ export default function PPDBForm() {
             </div>
 
             <div>
-              <label htmlFor="tempat-lahir" className={labelCls}>Tempat Lahir *</label>
-              <input
-                id="tempat-lahir"
-                name="tempatLahir"
-                type="text"
-                required
-                list="daftar-kota-kelahiran"
-                enterKeyHint="next"
-                value={form.tempatLahir}
-                onChange={set('tempatLahir')}
-                placeholder="Ketik atau pilih kota kelahiran"
-                className={inputCls('tempatLahir')}
-                {...fieldAria('tempatLahir')}
-              />
+              <label id="label-tempat-lahir" htmlFor="tempat-lahir" className={labelCls}>Tempat Lahir *</label>
+              {useManualRegionFallback || birthPlaceSelectOptions.length === 0 ? (
+                <input
+                  id="tempat-lahir"
+                  name="tempatLahir"
+                  type="text"
+                  required
+                  enterKeyHint="next"
+                  value={form.tempatLahir}
+                  onChange={set('tempatLahir')}
+                  placeholder="Ketik kota kelahiran sesuai Akta"
+                  className={inputCls('tempatLahir')}
+                  {...fieldAria('tempatLahir')}
+                />
+              ) : (
+                <SearchableSelect
+                  id="tempat-lahir"
+                  labelId="label-tempat-lahir"
+                  name="tempatLahir"
+                  required
+                  value={form.tempatLahir}
+                  options={birthPlaceSelectOptions}
+                  placeholder="Pilih atau cari kota kelahiran"
+                  searchPlaceholder="Cari kota atau ketik nama tempat lahir..."
+                  allowCustomQueryValue
+                  loading={wilayahLoading && birthPlaceSelectOptions.length === 0}
+                  hasError={Boolean(errors.tempatLahir)}
+                  ariaDescribedBy={errors.tempatLahir ? 'tempat-lahir-error' : undefined}
+                  onChange={(val) => {
+                    setForm((prev) => ({ ...prev, tempatLahir: val }))
+                    clearError('tempatLahir')
+                  }}
+                />
+              )}
               {renderFieldError('tempatLahir')}
             </div>
 
@@ -1210,7 +1272,7 @@ export default function PPDBForm() {
               <div className="grid gap-3.5 sm:grid-cols-2">
                 {/* 1. Provinsi */}
                 <div>
-                  <label htmlFor="provinsi-siswa" className={labelCls}>Provinsi *</label>
+                  <label id="label-provinsi-siswa" htmlFor="provinsi-siswa" className={labelCls}>Provinsi *</label>
                   {useManualRegionFallback || !wilayahIndex ? (
                     <input
                       id="provinsi-siswa"
@@ -1219,37 +1281,34 @@ export default function PPDBForm() {
                       required
                       autoComplete="address-level1"
                       value={form.provinsi}
-                      onChange={handleProvinceChange}
+                      onChange={(e) => applyProvinceValue(e.target.value)}
                       placeholder={wilayahLoading ? 'Memuat daftar provinsi...' : 'Contoh: Jawa Barat'}
                       className={inputCls('provinsi')}
                       {...fieldAria('provinsi')}
                     />
                   ) : (
-                    <select
+                    <SearchableSelect
                       id="provinsi-siswa"
+                      labelId="label-provinsi-siswa"
                       name="provinsi"
                       required
-                      autoComplete="address-level1"
                       value={form.provinsi}
-                      onChange={handleProvinceChange}
-                      className={inputCls('provinsi')}
-                      {...fieldAria('provinsi')}
-                    >
-                      <option value="">-- Pilih Provinsi --</option>
-                      {wilayahIndex.provinces.map(([code, name]) => (
-                        <option key={code} value={name}>
-                          {name}
-                        </option>
-                      ))}
-                    </select>
+                      options={provinceSelectOptions}
+                      placeholder="Pilih Provinsi"
+                      searchPlaceholder="Cari nama provinsi..."
+                      loading={wilayahLoading && provinceSelectOptions.length === 0}
+                      hasError={Boolean(errors.provinsi)}
+                      ariaDescribedBy={errors.provinsi ? 'provinsi-siswa-error' : undefined}
+                      onChange={applyProvinceValue}
+                    />
                   )}
                   {renderFieldError('provinsi')}
                 </div>
 
                 {/* 2. Kabupaten / Kota */}
                 <div>
-                  <label htmlFor="kabupaten-siswa" className={labelCls}>Kabupaten / Kota *</label>
-                  {useManualRegionFallback || (Boolean(form.provinsi) && wilayahIndex && regencyOptions.length === 0) ? (
+                  <label id="label-kabupaten-siswa" htmlFor="kabupaten-siswa" className={labelCls}>Kabupaten / Kota *</label>
+                  {useManualRegionFallback || (Boolean(form.provinsi) && wilayahIndex && regencySelectOptions.length === 0) ? (
                     <input
                       id="kabupaten-siswa"
                       name="kabupatenKota"
@@ -1257,88 +1316,52 @@ export default function PPDBForm() {
                       required
                       autoComplete="address-level2"
                       value={form.kabupatenKota}
-                      onChange={handleRegencyChange}
+                      onChange={(e) => applyRegencyValue(e.target.value)}
                       placeholder="Contoh: Kabupaten Bekasi"
                       className={inputCls('kabupatenKota')}
                       {...fieldAria('kabupatenKota')}
                     />
                   ) : (
-                    <select
+                    <SearchableSelect
                       id="kabupaten-siswa"
+                      labelId="label-kabupaten-siswa"
                       name="kabupatenKota"
                       required
                       disabled={!form.provinsi}
-                      autoComplete="address-level2"
                       value={form.kabupatenKota}
-                      onChange={handleRegencyChange}
-                      className={inputCls('kabupatenKota')}
-                      {...fieldAria('kabupatenKota')}
-                    >
-                      <option value="">
-                        {!form.provinsi ? '-- Pilih Provinsi terlebih dahulu --' : '-- Pilih Kabupaten / Kota --'}
-                      </option>
-                      {regencyOptions.map(([code, name]) => (
-                        <option key={code} value={name}>
-                          {name}
-                        </option>
-                      ))}
-                    </select>
+                      options={regencySelectOptions}
+                      placeholder={!form.provinsi ? 'Pilih Provinsi terlebih dahulu' : 'Pilih Kabupaten / Kota'}
+                      searchPlaceholder="Cari kabupaten atau kota..."
+                      loading={wilayahLoading && regencySelectOptions.length === 0}
+                      hasError={Boolean(errors.kabupatenKota)}
+                      ariaDescribedBy={errors.kabupatenKota ? 'kabupaten-siswa-error' : undefined}
+                      onChange={applyRegencyValue}
+                    />
                   )}
                   {renderFieldError('kabupatenKota')}
                 </div>
 
                 {/* 3. Kecamatan */}
                 <div>
-                  <label htmlFor="kecamatan-siswa" className={labelCls}>Kecamatan *</label>
-                  {!useManualRegionFallback && (
-                    <select
-                      id={isCustomKecamatan ? 'kecamatan-siswa-mode' : 'kecamatan-siswa'}
-                      name="kecamatanSelect"
-                      required={!isCustomKecamatan}
-                      disabled={!form.kabupatenKota || (wilayahLoading && districtOptions.length === 0)}
-                      autoComplete={!isCustomKecamatan ? 'address-level3' : undefined}
-                      value={isCustomKecamatan ? MANUAL_WILAYAH_VALUE : form.kecamatan}
-                      onChange={handleDistrictSelect}
-                      className={inputCls('kecamatan')}
-                      {...(!isCustomKecamatan ? fieldAria('kecamatan') : {})}
-                    >
-                      <option value="">
-                        {!form.kabupatenKota
-                          ? '-- Pilih Kabupaten / Kota dulu --'
-                          : wilayahLoading && districtOptions.length === 0
-                            ? 'Memuat daftar kecamatan...'
-                            : '-- Pilih Kecamatan --'}
-                      </option>
-                      {prioritizedBekasiDistricts ? (
-                        <>
-                          <optgroup label="Sekitar Sekolah (Terdekat)">
-                            {prioritizedBekasiDistricts.priority.map(([code, name]) => (
-                              <option key={`prio-${code}`} value={name}>
-                                {name}
-                              </option>
-                            ))}
-                          </optgroup>
-                          <optgroup label="Kecamatan Lainnya di Kabupaten Bekasi">
-                            {prioritizedBekasiDistricts.rest.map(([code, name]) => (
-                              <option key={code} value={name}>
-                                {name}
-                              </option>
-                            ))}
-                          </optgroup>
-                        </>
-                      ) : (
-                        districtOptions.map(([code, name]) => (
-                          <option key={code} value={name}>
-                            {name}
-                          </option>
-                        ))
-                      )}
-                      {form.kabupatenKota && (
-                        <option value={MANUAL_WILAYAH_VALUE}>Lainnya (Ketik Manual)</option>
-                      )}
-                    </select>
-                  )}
-                  {isCustomKecamatan && (
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label id="label-kecamatan-siswa" htmlFor="kecamatan-siswa" className="text-xs font-bold uppercase tracking-wider text-ink-soft">
+                      Kecamatan *
+                    </label>
+                    {isCustomKecamatan && !useManualRegionFallback && districtSelectOptions.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setManualKecamatan(false)
+                          setManualKelurahan(false)
+                          setForm((prev) => ({ ...prev, kecamatan: '', kelurahan: '' }))
+                        }}
+                        className="text-xs font-bold text-primary underline hover:text-primary-light"
+                      >
+                        Pilih dari daftar
+                      </button>
+                    )}
+                  </div>
+                  {isCustomKecamatan ? (
                     <input
                       id="kecamatan-siswa"
                       name="kecamatan"
@@ -1348,8 +1371,27 @@ export default function PPDBForm() {
                       value={form.kecamatan}
                       onChange={set('kecamatan')}
                       placeholder="Ketik nama kecamatan sesuai KK"
-                      className={`${useManualRegionFallback ? '' : 'mt-2 '}${inputCls('kecamatan')}`}
+                      className={inputCls('kecamatan')}
                       {...fieldAria('kecamatan')}
+                    />
+                  ) : (
+                    <SearchableSelect
+                      id="kecamatan-siswa"
+                      labelId="label-kecamatan-siswa"
+                      name="kecamatan"
+                      required
+                      disabled={!form.kabupatenKota || (wilayahLoading && districtSelectOptions.length === 0)}
+                      value={form.kecamatan}
+                      options={districtSelectOptions}
+                      placeholder={!form.kabupatenKota ? 'Pilih Kabupaten / Kota dulu' : 'Pilih Kecamatan'}
+                      searchPlaceholder="Cari nama kecamatan..."
+                      manualOptionValue={form.kabupatenKota ? MANUAL_WILAYAH_VALUE : undefined}
+                      manualOptionLabel="Lainnya (Ketik Manual)"
+                      loading={wilayahLoading && districtSelectOptions.length === 0}
+                      loadingMessage="Memuat daftar kecamatan..."
+                      hasError={Boolean(errors.kecamatan)}
+                      ariaDescribedBy={errors.kecamatan ? 'kecamatan-siswa-error' : undefined}
+                      onChange={applyDistrictSelection}
                     />
                   )}
                   {renderFieldError('kecamatan')}
@@ -1357,37 +1399,24 @@ export default function PPDBForm() {
 
                 {/* 4. Desa / Kelurahan */}
                 <div>
-                  <label htmlFor="kelurahan-siswa" className={labelCls}>Desa / Kelurahan *</label>
-                  {!isCustomKecamatan && (
-                    <select
-                      id={isCustomKelurahan ? 'kelurahan-siswa-mode' : 'kelurahan-siswa'}
-                      name="kelurahanSelect"
-                      required={!isCustomKelurahan}
-                      disabled={!form.kecamatan || (wilayahLoading && villageOptions.length === 0)}
-                      autoComplete={!isCustomKelurahan ? 'address-level4' : undefined}
-                      value={isCustomKelurahan ? MANUAL_WILAYAH_VALUE : form.kelurahan}
-                      onChange={handleVillageSelect}
-                      className={inputCls('kelurahan')}
-                      {...(!isCustomKelurahan ? fieldAria('kelurahan') : {})}
-                    >
-                      <option value="">
-                        {!form.kecamatan
-                          ? '-- Pilih Kecamatan dulu --'
-                          : wilayahLoading && villageOptions.length === 0
-                            ? 'Memuat daftar desa/kelurahan...'
-                            : '-- Pilih Desa / Kelurahan --'}
-                      </option>
-                      {villageOptions.map((name) => (
-                        <option key={name} value={name}>
-                          {name}
-                        </option>
-                      ))}
-                      {form.kecamatan && (
-                        <option value={MANUAL_WILAYAH_VALUE}>Lainnya (Ketik Manual)</option>
-                      )}
-                    </select>
-                  )}
-                  {isCustomKelurahan && (
+                  <div className="mb-1.5 flex items-center justify-between gap-2">
+                    <label id="label-kelurahan-siswa" htmlFor="kelurahan-siswa" className="text-xs font-bold uppercase tracking-wider text-ink-soft">
+                      Desa / Kelurahan *
+                    </label>
+                    {isCustomKelurahan && !isCustomKecamatan && villageSelectOptions.length > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setManualKelurahan(false)
+                          setForm((prev) => ({ ...prev, kelurahan: '' }))
+                        }}
+                        className="text-xs font-bold text-primary underline hover:text-primary-light"
+                      >
+                        Pilih dari daftar
+                      </button>
+                    )}
+                  </div>
+                  {isCustomKelurahan ? (
                     <input
                       id="kelurahan-siswa"
                       name="kelurahan"
@@ -1397,8 +1426,27 @@ export default function PPDBForm() {
                       value={form.kelurahan}
                       onChange={set('kelurahan')}
                       placeholder="Ketik nama desa atau kelurahan sesuai KK"
-                      className={`${isCustomKecamatan ? '' : 'mt-2 '}${inputCls('kelurahan')}`}
+                      className={inputCls('kelurahan')}
                       {...fieldAria('kelurahan')}
+                    />
+                  ) : (
+                    <SearchableSelect
+                      id="kelurahan-siswa"
+                      labelId="label-kelurahan-siswa"
+                      name="kelurahan"
+                      required
+                      disabled={!form.kecamatan || (wilayahLoading && villageSelectOptions.length === 0)}
+                      value={form.kelurahan}
+                      options={villageSelectOptions}
+                      placeholder={!form.kecamatan ? 'Pilih Kecamatan dulu' : 'Pilih Desa / Kelurahan'}
+                      searchPlaceholder="Cari nama desa atau kelurahan..."
+                      manualOptionValue={form.kecamatan ? MANUAL_WILAYAH_VALUE : undefined}
+                      manualOptionLabel="Lainnya (Ketik Manual)"
+                      loading={wilayahLoading && villageSelectOptions.length === 0}
+                      loadingMessage="Memuat daftar desa/kelurahan..."
+                      hasError={Boolean(errors.kelurahan)}
+                      ariaDescribedBy={errors.kelurahan ? 'kelurahan-siswa-error' : undefined}
+                      onChange={applyVillageSelection}
                     />
                   )}
                   {renderFieldError('kelurahan')}
@@ -1680,23 +1728,25 @@ export default function PPDBForm() {
                 </div>
 
                 <div className="sm:col-span-2">
-                  <label htmlFor="pendapatan-bulanan" className={labelCls}>Pendapatan Gabungan Orang Tua per Bulan *</label>
-                  <select
+                  <label id="label-pendapatan-bulanan" htmlFor="pendapatan-bulanan" className={labelCls}>
+                    Pendapatan Gabungan Orang Tua per Bulan *
+                  </label>
+                  <SearchableSelect
                     id="pendapatan-bulanan"
+                    labelId="label-pendapatan-bulanan"
                     name="pendapatanBulanan"
                     required
+                    searchable={false}
                     value={form.pendapatanBulanan}
-                    onChange={set('pendapatanBulanan')}
-                    className={inputCls('pendapatanBulanan')}
-                    {...fieldAria('pendapatanBulanan')}
-                  >
-                    <option value="">-- Pilih rentang pendapatan per bulan --</option>
-                    {MONTHLY_INCOME_OPTIONS.map((opt) => (
-                      <option key={opt} value={opt}>
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
+                    options={incomeSelectOptions}
+                    placeholder="Pilih rentang pendapatan per bulan"
+                    hasError={Boolean(errors.pendapatanBulanan)}
+                    ariaDescribedBy={errors.pendapatanBulanan ? 'pendapatan-bulanan-error' : undefined}
+                    onChange={(val) => {
+                      setForm((prev) => ({ ...prev, pendapatanBulanan: val }))
+                      clearError('pendapatanBulanan')
+                    }}
+                  />
                   {renderFieldError('pendapatanBulanan')}
                 </div>
               </div>
@@ -1881,30 +1931,28 @@ export default function PPDBForm() {
                         </label>
                       ) : (
                         <>
-                          <label htmlFor={errKey} className={labelCls}>
+                          <label id={`label-${errKey}`} htmlFor={errKey} className={labelCls}>
                             {field.label}
                             {field.isRequired ? ' *' : ''}
                           </label>
                           {field.fieldType === 'select' ? (
-                            <select
+                            <SearchableSelect
                               id={errKey}
+                              labelId={`label-${errKey}`}
                               name={errKey}
                               required={field.isRequired}
+                              searchable={(field.options ?? []).length >= 6}
                               value={String(val ?? '')}
-                              onChange={(e) => {
-                                setCustomValues((prev) => ({ ...prev, [field.code]: e.target.value }))
+                              options={(field.options ?? []).map((opt) => ({ value: opt, label: opt }))}
+                              placeholder="Pilih salah satu"
+                              searchPlaceholder={`Cari ${field.label.toLowerCase()}...`}
+                              hasError={Boolean(errors[errKey])}
+                              ariaDescribedBy={errors[errKey] ? `${errKey}-error` : undefined}
+                              onChange={(nextVal) => {
+                                setCustomValues((prev) => ({ ...prev, [field.code]: nextVal }))
                                 clearError(errKey)
                               }}
-                              className={inputCls(errKey)}
-                              {...fieldAria(errKey, errKey)}
-                            >
-                              <option value="">-- Pilih --</option>
-                              {(field.options ?? []).map((opt) => (
-                                <option key={opt} value={opt}>
-                                  {opt}
-                                </option>
-                              ))}
-                            </select>
+                            />
                           ) : field.fieldType === 'textarea' ? (
                             <textarea
                               id={errKey}
