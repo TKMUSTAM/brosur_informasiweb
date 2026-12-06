@@ -1,10 +1,16 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Check, Copy, MessageCircle, ArrowRight, ShieldCheck, User, Users, FileCheck, Upload, Printer, RotateCcw, MapPin, LocateFixed } from 'lucide-react'
 import { Button } from '../ui/Buttons'
 import { useCMS } from '../../hooks/useCMS'
 import { programs as defaultPrograms } from '../../data/programs'
-import { submitPpdbRegistration, uploadPpdbDocument, type PpdbDocumentType } from '../../lib/ppdbApi'
+import {
+  preflightPpdbRegistration,
+  stagePpdbDocument,
+  submitPpdbRegistration,
+  validateDocumentFileBinary,
+  type PpdbDocumentType,
+} from '../../lib/ppdbApi'
 
 const DRAFT_STORAGE_KEY = 'mustam_ppdb_draft_v1'
 
@@ -139,9 +145,9 @@ const DEFAULT_DOCUMENT_FIELDS: Array<{
 }> = [
   { code: 'KARTU_KELUARGA', name: 'Kartu Keluarga', isRequired: true },
   { code: 'AKTA_KELAHIRAN', name: 'Akta Kelahiran Anak', isRequired: true },
-  { code: 'KTP_WALI', name: 'KTP Orang Tua / Wali', isRequired: false },
-  { code: 'PAS_FOTO', name: 'Pas Foto Calon Siswa', isRequired: false },
-  { code: 'RIWAYAT_KESEHATAN', name: 'Riwayat Kesehatan', isRequired: false },
+  { code: 'KTP_WALI', name: 'KTP Orang Tua / Wali', isRequired: true },
+  { code: 'PAS_FOTO', name: 'Pas Foto Calon Siswa', isRequired: true },
+  { code: 'RIWAYAT_KESEHATAN', name: 'Riwayat Kesehatan', isRequired: true },
 ]
 
 export default function PPDBForm() {
@@ -160,8 +166,10 @@ export default function PPDBForm() {
   const [regNo, setRegNo] = useState<string | null>(null)
   const [copied, setCopied] = useState(false)
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitProgress, setSubmitProgress] = useState<string | null>(null)
   const [submitError, setSubmitError] = useState<string | null>(null)
   const [documents, setDocuments] = useState<DocumentMap>({})
+  const stagedCacheRef = useRef<Record<string, { fileKey: string; token: string }>>({})
   const [notifWhatsapp, setNotifWhatsapp] = useState(true)
   const [notifEmail, setNotifEmail] = useState(true)
   const [sameAddressAsChild, setSameAddressAsChild] = useState(true)
@@ -232,6 +240,7 @@ export default function PPDBForm() {
     setForm(empty)
     setCustomValues({})
     setDocuments({})
+    stagedCacheRef.current = {}
     setErrors({})
     setStep(1)
     setDraftRestored(false)
@@ -344,7 +353,7 @@ export default function PPDBForm() {
   const validateDocuments = () => {
     const errs: Record<string, string> = {}
     for (const doc of activeDocumentFields) {
-      if (doc.isRequired && !documents[doc.code]) {
+      if (!documents[doc.code]) {
         errs[doc.code] = `${doc.name} wajib diunggah`
       }
     }
@@ -352,11 +361,19 @@ export default function PPDBForm() {
     return Object.keys(errs).length === 0
   }
 
-  const selectDocument = (code: string) => (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] ?? null
-    if (file && file.size > 5 * 1024 * 1024) {
-      setErrors((current) => ({ ...current, [code]: 'Ukuran berkas maksimal 5 MB' }))
-      event.target.value = ''
+  const selectDocument = (code: string) => async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const inputEl = event.target
+    const file = inputEl.files?.[0] ?? null
+    delete stagedCacheRef.current[code]
+    if (!file) {
+      setDocuments((current) => ({ ...current, [code]: null }))
+      return
+    }
+    const check = await validateDocumentFileBinary(file)
+    if (!check.ok) {
+      setDocuments((current) => ({ ...current, [code]: null }))
+      setErrors((current) => ({ ...current, [code]: check.error }))
+      inputEl.value = ''
       return
     }
     setDocuments((current) => ({ ...current, [code]: file }))
@@ -384,10 +401,11 @@ export default function PPDBForm() {
     if (isSubmitting || !validateStep1() || !validateStep2() || !validateDocuments()) return
 
     setIsSubmitting(true)
+    setSubmitProgress('Memeriksa kelengkapan data...')
     setSubmitError(null)
     try {
       const resolvedGuardianAddress = sameAddressAsChild ? fullChildAddress : form.alamatOrtu.trim()
-      const result = await submitPpdbRegistration({
+      const basePayload = {
         name: form.nama,
         nik: form.nik,
         birthPlace: form.tempatLahir,
@@ -420,34 +438,65 @@ export default function PPDBForm() {
           whatsapp: notifWhatsapp,
           email: Boolean(form.email.trim()) && notifEmail,
         },
-      })
-      if (!result.id) {
-        throw new Error('Data pendaftaran tersimpan, tetapi ID unggah berkas tidak tersedia. Silakan coba kirim kembali.')
       }
 
-      for (const field of activeDocumentFields) {
-        const file = documents[field.code]
-        if (file) {
-          await uploadPpdbDocument({
-            applicationId: result.id,
-            applicationNumber: result.applicationNumber,
-            phone: form.whatsapp,
-            documentType: field.code,
-            file,
-          })
+      // 1. Preflight validasi biodata & kuota sebelum mengunggah berkas
+      const preflight = await preflightPpdbRegistration(basePayload)
+      if (preflight.existingComplete) {
+        try {
+          window.localStorage.removeItem(DRAFT_STORAGE_KEY)
+        } catch {
+          // ignore
         }
+        setDraftRestored(false)
+        setRegNo(preflight.existingComplete.applicationNumber)
+        return
       }
+
+      // 2. Unggah & verifikasi kelima berkas (5/5) ke Object Storage terlebih dahulu sebelum INSERT database
+      const stagedTokens: string[] = []
+      const totalDocs = activeDocumentFields.length
+      for (let i = 0; i < totalDocs; i += 1) {
+        const field = activeDocumentFields[i]
+        const file = documents[field.code]
+        if (!file) {
+          throw new Error(`Berkas ${field.name} wajib diunggah lengkap (${i}/${totalDocs}).`)
+        }
+        const fileKey = `${file.name}:${file.size}:${file.lastModified}`
+        const cached = stagedCacheRef.current[field.code]
+        if (cached && cached.fileKey === fileKey) {
+          stagedTokens.push(cached.token)
+          continue
+        }
+        setSubmitProgress(`Mengunggah berkas (${i + 1}/${totalDocs}): ${field.name}...`)
+        const token = await stagePpdbDocument({
+          documentType: field.code,
+          documentLabel: field.name,
+          file,
+        })
+        stagedCacheRef.current[field.code] = { fileKey, token }
+        stagedTokens.push(token)
+      }
+
+      // 3. Simpan biodata + kelima berkas dalam satu transaksi database atomik
+      setSubmitProgress('Menyimpan pendaftaran...')
+      const result = await submitPpdbRegistration({
+        ...basePayload,
+        stagedDocuments: stagedTokens,
+      })
 
       try {
         window.localStorage.removeItem(DRAFT_STORAGE_KEY)
       } catch {
         // ignore
       }
+      stagedCacheRef.current = {}
       setDraftRestored(false)
       setRegNo(result.applicationNumber)
     } catch (error) {
       setSubmitError(error instanceof Error ? error.message : 'Pendaftaran belum dapat dikirim.')
     } finally {
+      setSubmitProgress(null)
       setIsSubmitting(false)
     }
   }
@@ -1111,9 +1160,11 @@ export default function PPDBForm() {
           )}
 
           <fieldset className="rounded-2xl border border-primary/10 bg-cream p-5">
-            <legend className="px-2 text-xs font-bold uppercase tracking-wider text-primary">Berkas Pendaftaran</legend>
+            <legend className="px-2 text-xs font-bold uppercase tracking-wider text-primary">
+              Berkas Pendaftaran ({Object.values(documents).filter(Boolean).length}/{activeDocumentFields.length} Wajib)
+            </legend>
             <p className="mb-4 text-xs leading-relaxed text-ink-mute">
-              Unggah PDF, JPG, PNG, atau WebP. Maksimal 5 MB per berkas. Dokumen bertanda Wajib harus disertakan.
+              Seluruh {activeDocumentFields.length} berkas di bawah ini wajib diunggah lengkap dalam format PDF, JPG, PNG, atau WebP (maksimal 5 MB per berkas).
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
               {activeDocumentFields.map((doc) => (
@@ -1126,7 +1177,7 @@ export default function PPDBForm() {
                   <span className="flex items-center gap-2 text-sm font-bold text-primary">
                     <Upload className="h-4 w-4 shrink-0" />
                     <span>
-                      {doc.name} ({doc.isRequired ? 'Wajib' : 'Opsional'})
+                      {doc.name} (Wajib)
                     </span>
                   </span>
                   {doc.description && (
@@ -1222,6 +1273,12 @@ export default function PPDBForm() {
                 <dt className="text-ink-mute">Pendapatan / Bulan:</dt>
                 <dd className="font-bold text-primary">{form.pendapatanBulanan || '-'}</dd>
               </div>
+              <div className="sm:col-span-2">
+                <dt className="text-ink-mute">Kelengkapan Berkas Persyaratan:</dt>
+                <dd className="font-bold text-primary">
+                  {Object.values(documents).filter(Boolean).length}/{activeDocumentFields.length} Berkas Siap Diunggah
+                </dd>
+              </div>
             </dl>
           </div>
 
@@ -1241,7 +1298,7 @@ export default function PPDBForm() {
               className="shadow-lift disabled:cursor-not-allowed disabled:opacity-60"
               disabled={isSubmitting}
             >
-              {isSubmitting ? 'Menyimpan Pendaftaran...' : 'Kirim Formulir Pendaftaran'}
+              {isSubmitting ? (submitProgress || 'Menyimpan Pendaftaran...') : 'Kirim Formulir Pendaftaran'}
             </Button>
           </div>
           {submitError && (

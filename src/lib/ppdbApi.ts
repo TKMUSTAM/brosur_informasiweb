@@ -32,6 +32,7 @@ export type PpdbRegistrationPayload = {
     whatsapp: boolean
     email: boolean
   }
+  stagedDocuments?: string[]
 }
 
 export type PpdbDocumentType = string
@@ -141,6 +142,129 @@ export async function fetchPpdbMeta(): Promise<PpdbMeta | null> {
   const response = await fetch(`${baseUrl}/ppdb/meta`, { cache: 'no-store' })
   if (!response.ok) return null
   return (await response.json()) as PpdbMeta
+}
+
+function detectClientBinaryMime(bytes: Uint8Array): string | null {
+  if (bytes.length < 4) return null
+
+  const pdfLimit = Math.min(bytes.length - 4, 1024)
+  for (let i = 0; i <= pdfLimit; i += 1) {
+    if (
+      bytes[i] === 0x25 &&
+      bytes[i + 1] === 0x50 &&
+      bytes[i + 2] === 0x44 &&
+      bytes[i + 3] === 0x46
+    ) {
+      return 'application/pdf'
+    }
+  }
+
+  if (bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff) {
+    return 'image/jpeg'
+  }
+
+  if (
+    bytes.length >= 8 &&
+    bytes[0] === 0x89 &&
+    bytes[1] === 0x50 &&
+    bytes[2] === 0x4e &&
+    bytes[3] === 0x47 &&
+    bytes[4] === 0x0d &&
+    bytes[5] === 0x0a &&
+    bytes[6] === 0x1a &&
+    bytes[7] === 0x0a
+  ) {
+    return 'image/png'
+  }
+
+  if (
+    bytes.length >= 12 &&
+    bytes[0] === 0x52 &&
+    bytes[1] === 0x49 &&
+    bytes[2] === 0x46 &&
+    bytes[3] === 0x46 &&
+    bytes[8] === 0x57 &&
+    bytes[9] === 0x45 &&
+    bytes[10] === 0x42 &&
+    bytes[11] === 0x50
+  ) {
+    return 'image/webp'
+  }
+
+  return null
+}
+
+/**
+ * Validasi cepat header biner (1 KB pertama) langsung di browser agar file rusak
+ * atau format tidak didukung (mis. HEIC/DOCX) tertahan sebelum tombol Kirim ditekan.
+ */
+export async function validateDocumentFileBinary(
+  file: File,
+): Promise<{ ok: true; mime: string } | { ok: false; error: string }> {
+  if (!file || file.size === 0) {
+    return { ok: false, error: 'Berkas kosong atau belum dipilih.' }
+  }
+  if (file.size > 5 * 1024 * 1024) {
+    return { ok: false, error: 'Ukuran berkas maksimal 5 MB.' }
+  }
+  try {
+    const header = new Uint8Array(await file.slice(0, 1024).arrayBuffer())
+    const mime = detectClientBinaryMime(header)
+    if (!mime) {
+      return {
+        ok: false,
+        error: 'Format berkas tidak didukung atau file rusak. Gunakan PDF, JPG, PNG, atau WebP asli.',
+      }
+    }
+    return { ok: true, mime }
+  } catch {
+    return { ok: false, error: 'Berkas gagal dibaca dari perangkat. Silakan pilih ulang berkas.' }
+  }
+}
+
+export async function preflightPpdbRegistration(
+  payload: Omit<PpdbRegistrationPayload, 'stagedDocuments'>,
+): Promise<{
+  ok: true
+  existingComplete?: { id: string; applicationNumber: string }
+}> {
+  const response = await fetch(`${getApiUrl()}/registrations/validate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  })
+  const result = (await response.json().catch(() => null)) as {
+    ok?: boolean
+    existingComplete?: { id: string; applicationNumber: string }
+    error?: string
+  } | null
+  if (!response.ok || !result?.ok) {
+    throw new Error(result?.error || 'Data pendaftaran belum valid. Periksa kembali isian formulir.')
+  }
+  return { ok: true, existingComplete: result.existingComplete }
+}
+
+export async function stagePpdbDocument(params: {
+  documentType: PpdbDocumentType
+  documentLabel: string
+  file: File
+}): Promise<string> {
+  const form = new FormData()
+  form.set('documentType', params.documentType)
+  form.set('file', params.file)
+
+  const response = await fetch(`${getApiUrl()}/registrations/stage-document`, {
+    method: 'POST',
+    body: form,
+  })
+  const result = (await response.json().catch(() => null)) as {
+    stagedToken?: string
+    error?: string
+  } | null
+  if (!response.ok || !result?.stagedToken) {
+    throw new Error(result?.error || `Berkas ${params.documentLabel} belum dapat diunggah.`)
+  }
+  return result.stagedToken
 }
 
 export async function submitPpdbRegistration(

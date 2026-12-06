@@ -4,6 +4,7 @@ import { Bell, CalendarDays, CheckCircle2, FileWarning, SearchCheck, Upload } fr
 import {
   lookupPpdbStatus,
   reuploadPpdbDocument,
+  validateDocumentFileBinary,
   type PpdbDocumentType,
   type PpdbLookupResult,
 } from '../lib/ppdbApi'
@@ -11,13 +12,12 @@ import {
 const DEFAULT_DOCUMENT_TYPES: Array<{ code: PpdbDocumentType; name: string; isRequired: boolean }> = [
   { code: 'KARTU_KELUARGA', name: 'Kartu Keluarga (KK)', isRequired: true },
   { code: 'AKTA_KELAHIRAN', name: 'Akta Kelahiran Anak', isRequired: true },
-  { code: 'KTP_WALI', name: 'KTP Orang Tua / Wali', isRequired: false },
-  { code: 'PAS_FOTO', name: 'Pas Foto Calon Siswa', isRequired: false },
-  { code: 'RIWAYAT_KESEHATAN', name: 'Riwayat Kesehatan / Imunisasi', isRequired: false },
+  { code: 'KTP_WALI', name: 'KTP Orang Tua / Wali', isRequired: true },
+  { code: 'PAS_FOTO', name: 'Pas Foto Calon Siswa', isRequired: true },
+  { code: 'RIWAYAT_KESEHATAN', name: 'Riwayat Kesehatan / Imunisasi', isRequired: true },
 ]
 
-const ALLOWED_MIME_TYPES = new Set(['application/pdf', 'image/jpeg', 'image/png', 'image/webp'])
-const FINALIZED_STATUSES = new Set(['ACCEPTED', 'COMPLETED', 'REJECTED'])
+const VERIFICATION_STAGE_STATUSES = new Set(['SUBMITTED', 'NEEDS_REVISION'])
 
 function statusBadgeStyle(dbStatus?: string): string {
   switch (dbStatus) {
@@ -130,7 +130,9 @@ export default function PPDBStatus() {
     [result],
   )
 
-  const isFinalized = Boolean(result?.databaseStatus && FINALIZED_STATUSES.has(result.databaseStatus))
+  const isInVerificationStage = Boolean(
+    result?.databaseStatus && VERIFICATION_STAGE_STATUSES.has(result.databaseStatus),
+  )
 
   async function submit(event: FormEvent) {
     event.preventDefault()
@@ -150,12 +152,9 @@ export default function PPDBStatus() {
 
   async function handleReupload(docType: PpdbDocumentType, docLabel: string, file: File | null) {
     if (!file || !result) return
-    if (file.size > 5 * 1024 * 1024) {
-      setUploadError('Ukuran berkas maksimal 5 MB.')
-      return
-    }
-    if (file.type && !ALLOWED_MIME_TYPES.has(file.type)) {
-      setUploadError('Format berkas harus PDF, JPG, PNG, atau WebP.')
+    const check = await validateDocumentFileBinary(file)
+    if (!check.ok) {
+      setUploadError(check.error)
       return
     }
     setUploadingType(docType)
@@ -181,7 +180,7 @@ export default function PPDBStatus() {
   }
 
   const hasRevisionAlert =
-    !isFinalized &&
+    isInVerificationStage &&
     (revisedDocuments.length > 0 ||
       Boolean(result?.missingDocuments?.length) ||
       result?.databaseStatus === 'NEEDS_REVISION')
@@ -447,7 +446,7 @@ export default function PPDBStatus() {
                       existing?.status === 'NEEDS_REVISION' || existing?.status === 'REJECTED'
                     const isVerified = existing?.status === 'VERIFIED'
                     const allowUploadForDoc =
-                      !isFinalized &&
+                      isInVerificationStage &&
                       !isVerified &&
                       (isNeedsRevision ||
                         !existing ||
