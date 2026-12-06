@@ -137,11 +137,8 @@ export default function Footer() {
         </div>
 
         {/* Bar Bawah Ringkas */}
-        <div className="mt-10 flex flex-col items-center justify-between gap-3 pt-6 text-xs text-white/55 sm:flex-row">
+        <div className="mt-10 flex flex-col items-center justify-center gap-3 pt-6 text-xs text-white/55 sm:flex-row sm:justify-between">
           <p>© {new Date().getFullYear()} {site.name}</p>
-          <Link to="/admin" className="font-semibold text-white/65 transition-colors hover:text-gold">
-            Portal Admin
-          </Link>
         </div>
       </div>
     </footer>

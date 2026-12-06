@@ -86,8 +86,8 @@ export default function Kontak() {
           </div>
 
           {/* Form + Maps */}
-          <div className="mt-10 grid gap-8 lg:grid-cols-2">
-            <Reveal>
+          <div className="mt-10 grid items-stretch gap-8 lg:grid-cols-2">
+            <Reveal className="h-full">
               {sent ? (
                 <div className="flex h-full flex-col items-center justify-center gap-4 rounded-3xl border border-primary/10 bg-white p-10 text-center shadow-soft">
                   <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-softgreen text-primary">
@@ -102,11 +102,13 @@ export default function Kontak() {
                   </Button>
                 </div>
               ) : (
-                <form onSubmit={submit} className="rounded-3xl border border-primary/10 bg-white p-8 shadow-soft" noValidate>
-                  <h3 className="font-heading text-xl font-extrabold text-primary">Kirim Pesan ke Sekretariat</h3>
-                  <p className="mt-1 text-xs text-ink-mute">Kami akan merespons pertanyaan Anda via WhatsApp atau email resmi.</p>
+                <form onSubmit={submit} className="flex h-full flex-col justify-between rounded-3xl border border-primary/10 bg-white p-8 shadow-soft" noValidate>
+                  <div>
+                    <h3 className="font-heading text-xl font-extrabold text-primary">Kirim Pesan ke Sekretariat</h3>
+                    <p className="mt-1 text-xs text-ink-mute">Kami akan merespons pertanyaan Anda via WhatsApp atau email resmi.</p>
+                  </div>
                   
-                  <div className="mt-6 grid gap-4">
+                  <div className="mt-6 grid flex-1 gap-4">
                     <div>
                       <label htmlFor="k-nama" className="mb-1.5 block text-xs font-extrabold text-ink">Nama Lengkap</label>
                       <input id="k-nama" type="text" value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Nama Anda / Calon Wali Murid" className={inputCls('name')} />
@@ -130,12 +132,12 @@ export default function Kontak() {
             </Reveal>
 
             {/* Peta Google Maps */}
-            <Reveal delay={120}>
-              <div className="overflow-hidden rounded-3xl border border-primary/10 bg-white p-2.5 shadow-soft">
+            <Reveal delay={120} className="h-full">
+              <div className="flex h-full flex-col overflow-hidden rounded-3xl border border-primary/10 bg-white p-2.5 shadow-soft">
                 <iframe
                   title={`Peta Lokasi ${site.name}`}
                   src={site.mapsEmbed}
-                  className="h-[380px] w-full rounded-2xl grayscale-[20%]"
+                  className="min-h-[380px] w-full flex-1 rounded-2xl grayscale-[20%]"
                   loading="lazy"
                   referrerPolicy="no-referrer-when-downgrade"
                   allowFullScreen

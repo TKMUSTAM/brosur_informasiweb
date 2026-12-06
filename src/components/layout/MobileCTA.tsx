@@ -1,4 +1,4 @@
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { site } from '../../data/site'
 import { useCMS } from '../../hooks/useCMS'
 import { FaWhatsapp } from 'react-icons/fa6'
@@ -6,11 +6,16 @@ import { RiInformationLine, RiArrowRightLine } from 'react-icons/ri'
 
 /** Sticky Quick Action Bar untuk Mobile — mempermudah orang tua mendaftar & chat WA. */
 export default function MobileCTA() {
+  const { pathname } = useLocation()
   const { data } = useCMS()
   const ppdbOpen = Boolean(
     data.pageContent.ppdb.registrationOpen &&
       (data.pageContent.ppdb.waves?.some((w) => w.status === 'OPEN') ?? true)
   )
+
+  if (pathname.startsWith('/ppdb/daftar')) {
+    return null
+  }
 
   return (
     <nav aria-label="Aksi cepat orang tua" className="fixed inset-x-3 bottom-3 z-40 lg:hidden">
@@ -27,7 +32,7 @@ export default function MobileCTA() {
         </a>
 
         <Link
-          to="/ppdb"
+          to="/ppdb#biaya"
           className="flex items-center justify-center gap-1.5 rounded-xl border border-primary/10 bg-cream px-3 py-2.5 text-xs font-bold text-primary transition-colors active:scale-95"
         >
           <RiInformationLine className="h-4 w-4 text-gold-dark" />

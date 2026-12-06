@@ -6,20 +6,33 @@ export default function ScrollToTop() {
   const { pathname, hash } = useLocation()
 
   useEffect(() => {
-    if (hash) {
-      // Berikan jeda sejenak agar komponen React selesai dipasang di DOM
-      const timer = setTimeout(() => {
-        const id = hash.replace('#', '')
-        const element = document.getElementById(id)
-        if (element) {
-          element.scrollIntoView({ behavior: 'smooth', block: 'start' })
-        } else {
-          window.scrollTo({ top: 0, behavior: 'smooth' })
-        }
-      }, 80)
-      return () => clearTimeout(timer)
-    } else {
+    if (!hash) {
       window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })
+      return
+    }
+
+    const id = hash.replace('#', '')
+    let attempts = 0
+    let timer: ReturnType<typeof setTimeout> | null = null
+    let cancelled = false
+
+    const tryScroll = () => {
+      if (cancelled) return
+      const element = document.getElementById(id)
+      if (element) {
+        element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+        return
+      }
+      attempts += 1
+      if (attempts < 15) {
+        timer = setTimeout(tryScroll, 80)
+      }
+    }
+
+    timer = setTimeout(tryScroll, 60)
+    return () => {
+      cancelled = true
+      if (timer) clearTimeout(timer)
     }
   }, [pathname, hash])
 
