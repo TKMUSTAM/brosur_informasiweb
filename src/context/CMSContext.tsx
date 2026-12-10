@@ -88,6 +88,7 @@ type PublicCmsPayload = {
   }>
   waves?: Array<{
     id: string
+    periodId?: string
     code?: string
     name: string
     period: string
@@ -266,8 +267,28 @@ export function CMSProvider({ children }: { children: React.ReactNode }) {
           const faqsContent = sections.faqs?.items
           const doasContent = sections.khazanah?.doas
 
-          const activePeriod =
-            result.periods?.find((p) => p.status === 'OPEN') ?? result.periods?.[0] ?? null
+          const openPeriods = (result.periods ?? []).filter((p) => p.status === 'OPEN')
+          const activePeriod = openPeriods[0] ?? result.periods?.[0] ?? null
+          const validAcademicYears = new Set(
+            (openPeriods.length > 0 ? openPeriods : (result.periods ?? []))
+              .map((p) => p.academicYear)
+              .filter(Boolean)
+          )
+          const rawCmsAcademicYear =
+            typeof sections.ppdb?.academicYear === 'string' ? sections.ppdb.academicYear.trim() : ''
+          const resolvedAcademicYear =
+            rawCmsAcademicYear && (validAcademicYears.size === 0 || validAcademicYears.has(rawCmsAcademicYear))
+              ? rawCmsAcademicYear
+              : (activePeriod?.academicYear ?? prev.pageContent.ppdb.academicYear)
+
+          const openPeriodIds = new Set(openPeriods.map((p) => p.id))
+          const filteredPublicWaves = Array.isArray(result.waves)
+            ? result.waves.filter(
+                (w) =>
+                  w.status !== 'DRAFT' &&
+                  (openPeriodIds.size === 0 || !w.periodId || openPeriodIds.has(w.periodId))
+              )
+            : []
 
           return {
             ...prev,
@@ -286,7 +307,8 @@ export function CMSProvider({ children }: { children: React.ReactNode }) {
               ppdb: {
                 ...prev.pageContent.ppdb,
                 ...(sections.ppdb ?? {}),
-                ...(Array.isArray(result.waves) && result.waves.length > 0 ? { waves: result.waves } : {}),
+                academicYear: resolvedAcademicYear,
+                ...(filteredPublicWaves.length > 0 ? { waves: filteredPublicWaves } : {}),
                 ...(Array.isArray(result.documentTypes) && result.documentTypes.length > 0
                   ? { documentTypes: result.documentTypes }
                   : {}),
