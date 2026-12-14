@@ -56,10 +56,10 @@ export const chatIntents: ChatIntent[] = [
     strong: ['ppdb', 'mendaftar', 'daftar sekolah', 'daftar tk', 'daftar kb', 'daftar tpa'],
     keywords: ['daftar', 'pendaftaran', 'formulir', 'cara daftar', 'mendaftarkan', 'registrasi', 'enrollment', 'siswa baru'],
     answer:
-      'PPDB (Penerimaan Peserta Didik Baru) Tahun Ajaran 2026/2027 telah dibuka untuk TPA, KB, TK A, dan TK B.\n\nAlurnya mudah: isi formulir online -> verifikasi data -> observasi ramah anak -> pengumuman -> daftar ulang.',
+      'PPDB (Penerimaan Peserta Didik Baru) melayani jenjang KB, TK A, dan TK B sesuai periode aktif dan kuota yang ditetapkan.\n\nAlur pendaftaran: periksa status periode aktif di halaman PPDB -> isi formulir online -> unggah berkas -> verifikasi panitia -> observasi ramah anak -> pengumuman & daftar ulang.',
     links: [
-      { label: 'Isi Formulir PPDB', href: '/ppdb/daftar' },
-      { label: 'Lihat Alur PPDB', href: '/ppdb' },
+      { label: 'Info & Status PPDB', href: '/ppdb' },
+      { label: 'Buka Formulir PPDB', href: '/ppdb/daftar' },
     ],
     suggestions: ['Apa saja syarat pendaftarannya?', 'Berapa biaya pendidikannya?', 'Kapan batas pendaftarannya?'],
   },
@@ -68,16 +68,16 @@ export const chatIntents: ChatIntent[] = [
     strong: ['syarat pendaftaran', 'persyaratan pendaftaran', 'syarat', 'persyaratan', 'berkas', 'dokumen'],
     keywords: ['pendaftaran', 'kk', 'akta', 'akta kelahiran', 'kartu keluarga', 'foto anak', 'pas foto', 'kelengkapan'],
     answer:
-      'Persyaratan pendaftaran PPDB cukup sederhana:\n\n1. Fotokopi Kartu Keluarga\n2. Fotokopi Akta Kelahiran\n3. Fotokopi KTP Orang Tua / Wali\n4. Pas foto anak 3x4 (2 lembar)\n5. Mengisi formulir pendaftaran online.',
-    links: [{ label: 'Detail Persyaratan', href: '/ppdb' }],
+      'Daftar berkas persyaratan (wajib maupun opsional) mengikuti ketentuan periode aktif yang tampil langsung di halaman PPDB dan formulir pendaftaran online.',
+    links: [{ label: 'Lihat Syarat Resmi', href: '/ppdb#syarat' }],
   },
   {
     id: 'ppdb_jadwal',
     strong: ['batas pendaftaran', 'jadwal pendaftaran', 'gelombang'],
     keywords: ['kapan', 'tanggal', 'jadwal', 'ditutup', 'dibuka', 'ppdb', 'pendaftaran', 'buka pendaftaran', 'tenggat', 'deadline', 'tahun ajaran'],
     answer:
-      'Jadwal penting PPDB 2026/2027:\n\n• Gelombang 1 (Early Bird): 1 Januari – 30 April 2026\n• Gelombang 2 (Reguler): 1 Mei – 10 Juli 2026\n• MPLS / Tahun ajaran baru: Juli 2026\n\nKuota terbatas setiap gelombang, sebaiknya segera mendaftar.',
-    links: [{ label: 'Jadwal Lengkap PPDB', href: '/ppdb' }],
+      'Jadwal periode aktif, pembukaan gelombang, sisa kuota, dan jadwal observasi umum diperbarui langsung dari sistem PPDB di halaman informasi PPDB.',
+    links: [{ label: 'Lihat Jadwal Aktif PPDB', href: '/ppdb' }],
   },
   {
     id: 'ppdb_biaya',

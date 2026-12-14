@@ -43,7 +43,7 @@ const footerColumns = [
 ]
 
 export default function Footer() {
-  const { data } = useCMS()
+  const { data, ppdbOperational } = useCMS()
   const site = data.site
 
   return (
@@ -127,7 +127,11 @@ export default function Footer() {
                       to={l.href}
                       className="text-sm text-white/75 transition-colors hover:text-gold"
                     >
-                      {l.href === '/ppdb' ? `Info PPDB ${data.pageContent.ppdb.academicYear}` : l.label}
+                      {l.href === '/ppdb'
+                        ? ppdbOperational.academicYear
+                          ? `Info PPDB ${ppdbOperational.academicYear}`
+                          : 'Info PPDB'
+                        : l.label}
                     </Link>
                   </li>
                 ))}

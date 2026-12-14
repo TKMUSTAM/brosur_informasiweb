@@ -365,11 +365,228 @@ function applicationNumber(program: string): string {
   return `PPDB-MSTM-${new Date().getFullYear()}-${programCode}-${randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase()}`;
 }
 
-function educationLevelCode(program: string): "PLAYGROUP" | "TK_A" | "TK_B" {
+function educationLevelCode(program: string): "PLAYGROUP" | "TK_A" | "TK_B" | null {
   const value = program.toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (value.includes("TKA")) return "TK_A";
-  if (value.includes("TKB")) return "TK_B";
-  return "PLAYGROUP";
+  if (value.includes("TKA") || value.includes("KANAKA")) return "TK_A";
+  if (value.includes("TKB") || value.includes("KANAKB")) return "TK_B";
+  if (
+    value.includes("PLAYGROUP") ||
+    value === "PG" ||
+    value.includes("KOBER") ||
+    value.includes("KELOMPOKBERMAIN")
+  ) {
+    return "PLAYGROUP";
+  }
+  return null;
+}
+
+class PpdbPublicError extends Error {
+  readonly status: number;
+  readonly code: string;
+
+  constructor(message: string, status: number, code: string) {
+    super(message);
+    this.name = "PpdbPublicError";
+    this.status = status;
+    this.code = code;
+  }
+}
+
+function getWibDateString(now = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+function getWibIsoTimestamp(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: false,
+  }).formatToParts(now);
+  const pick = (type: string) => parts.find((p) => p.type === type)?.value ?? "00";
+  return `${pick("year")}-${pick("month")}-${pick("day")}T${pick("hour")}:${pick("minute")}:${pick("second")}+07:00`;
+}
+
+function isIsoDate(value: unknown): value is string {
+  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [y, m, d] = value.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
+function calculateAgeInMonthsAtDate(birthDateIso: string, cutoffDateIso: string): number | null {
+  if (!isIsoDate(birthDateIso) || !isIsoDate(cutoffDateIso)) return null;
+  const [by, bm, bd] = birthDateIso.split("-").map(Number);
+  const [cy, cm, cd] = cutoffDateIso.split("-").map(Number);
+  if (by > cy || (by === cy && bm > cm) || (by === cy && bm === cm && bd > cd)) {
+    return null;
+  }
+  let months = (cy - by) * 12 + (cm - bm);
+  if (cd < bd) months -= 1;
+  return months >= 0 ? months : null;
+}
+
+type ActiveAgeRuleRow = {
+  id: string;
+  periodId: string;
+  educationLevelId: string;
+  levelCode: string;
+  levelName: string;
+  minAgeMonths: number;
+  maxAgeMonths: number;
+};
+
+type ActivePeriodRow = {
+  id: string;
+  name: string;
+  academicYear: string;
+  startDate: string;
+  endDate: string;
+  ageCutoffDate: string | null;
+  status: string;
+};
+
+type WaveEvalRow = {
+  id: string;
+  name: string;
+  status: string;
+  startDate: string | null;
+  endDate: string | null;
+  capacity: number | null;
+  acceptedCount: number;
+};
+
+type ActiveFormFieldRow = {
+  code: string;
+  label: string;
+  fieldType: string;
+  options: unknown;
+  isRequired: boolean;
+};
+
+function validateCustomFormFieldValues(
+  fields: ActiveFormFieldRow[],
+  submittedValues: Record<string, unknown>,
+): Record<string, string | boolean> {
+  const sanitized: Record<string, string | boolean> = {};
+  for (const field of fields) {
+    const raw = submittedValues[field.code];
+    if (field.fieldType === "checkbox") {
+      if (raw === undefined || raw === null || raw === "") {
+        if (field.isRequired) {
+          throw new PpdbPublicError(`Field formulir wajib "${field.label}" harus dicentang.`, 400, "REQUIRED_FORM_FIELD_MISSING");
+        }
+        continue;
+      }
+      const boolVal =
+        raw === true || raw === "true" || raw === "1" || raw === "ya" || raw === "on"
+          ? true
+          : raw === false || raw === "false" || raw === "0" || raw === "tidak"
+            ? false
+            : null;
+      if (boolVal === null) {
+        throw new PpdbPublicError(`Nilai field "${field.label}" tidak valid.`, 400, "INVALID_FORM_FIELD_VALUE");
+      }
+      if (field.isRequired && !boolVal) {
+        throw new PpdbPublicError(`Field formulir wajib "${field.label}" harus dicentang.`, 400, "REQUIRED_FORM_FIELD_MISSING");
+      }
+      sanitized[field.code] = boolVal;
+      continue;
+    }
+
+    if (raw === undefined || raw === null || String(raw).trim() === "") {
+      if (field.isRequired) {
+        throw new PpdbPublicError(`Field formulir wajib "${field.label}" harus diisi.`, 400, "REQUIRED_FORM_FIELD_MISSING");
+      }
+      continue;
+    }
+
+    const str = String(raw).trim();
+    const maxLen = field.fieldType === "textarea" ? 1000 : 300;
+    if (str.length > maxLen) {
+      throw new PpdbPublicError(`Isi field "${field.label}" melebihi ${maxLen} karakter.`, 400, "FORM_FIELD_TOO_LONG");
+    }
+
+    if (field.fieldType === "number" && !Number.isFinite(Number(str))) {
+      throw new PpdbPublicError(`Field "${field.label}" harus berupa angka valid.`, 400, "INVALID_FORM_FIELD_VALUE");
+    } else if (field.fieldType === "date" && !isIsoDate(str)) {
+      throw new PpdbPublicError(`Field "${field.label}" harus berformat YYYY-MM-DD.`, 400, "INVALID_FORM_FIELD_VALUE");
+    } else if (field.fieldType === "select") {
+      const allowedOpts = Array.isArray(field.options)
+        ? field.options.map((v) => String(v).trim()).filter(Boolean)
+        : typeof field.options === "string"
+          ? field.options.split(/\r?\n|,/).map((v) => v.trim()).filter(Boolean)
+          : [];
+      if (allowedOpts.length === 0 || !allowedOpts.includes(str)) {
+        throw new PpdbPublicError(`Pilihan pada field "${field.label}" tidak valid.`, 400, "INVALID_FORM_FIELD_VALUE");
+      }
+    }
+
+    sanitized[field.code] = str;
+  }
+  return sanitized;
+}
+
+function validatePublicRegistrationSubmission(params: {
+  period: ActivePeriodRow | null;
+  wave: WaveEvalRow | null;
+  birthDate: string;
+  levelCode: string;
+  ageRules: ActiveAgeRuleRow[];
+  todayWib: string;
+}): ActiveAgeRuleRow {
+  const { period, wave, birthDate, levelCode, ageRules, todayWib } = params;
+  if (!period || period.status !== "OPEN") {
+    throw new PpdbPublicError("Pendaftaran PPDB sedang ditutup (tidak ada periode PPDB OPEN).", 409, "NO_OPEN_PERIOD");
+  }
+  if (todayWib < period.startDate || todayWib > period.endDate) {
+    throw new PpdbPublicError(
+      `Pendaftaran PPDB di luar rentang tanggal periode (${period.startDate} s/d ${period.endDate} WIB).`,
+      409,
+      "OUTSIDE_PERIOD_DATE",
+    );
+  }
+  if (!period.ageCutoffDate || !isIsoDate(period.ageCutoffDate) || ageRules.length === 0) {
+    throw new PpdbPublicError("Aturan acuan usia periode PPDB belum lengkap dikonfigurasi.", 409, "AGE_CONFIG_INCOMPLETE");
+  }
+  const matchedRule = ageRules.find((r) => r.levelCode === levelCode);
+  if (!matchedRule) {
+    throw new PpdbPublicError(`Aturan rentang usia untuk jenjang ${levelCode} belum dikonfigurasi.`, 422, "AGE_RULE_NOT_CONFIGURED");
+  }
+  const ageMonths = calculateAgeInMonthsAtDate(birthDate, period.ageCutoffDate);
+  if (ageMonths === null) {
+    throw new PpdbPublicError(`Tanggal lahir tidak valid terhadap tanggal acuan usia (${period.ageCutoffDate}).`, 400, "INVALID_BIRTH_DATE");
+  }
+  if (ageMonths < matchedRule.minAgeMonths || ageMonths > matchedRule.maxAgeMonths) {
+    throw new PpdbPublicError(
+      `Usia calon siswa (${ageMonths} bulan per ${period.ageCutoffDate}) di luar rentang jenjang ${matchedRule.levelName} (${matchedRule.minAgeMonths}-${matchedRule.maxAgeMonths} bulan).`,
+      422,
+      "AGE_OUT_OF_RANGE",
+    );
+  }
+  if (!wave || wave.status !== "OPEN") {
+    throw new PpdbPublicError("Tidak ada gelombang pendaftaran yang sedang dibuka (OPEN).", 409, "NO_OPEN_WAVE");
+  }
+  if (!wave.startDate || !wave.endDate || todayWib < wave.startDate || todayWib > wave.endDate) {
+    throw new PpdbPublicError(`Gelombang "${wave.name}" di luar rentang tanggal aktif WIB.`, 409, "OUTSIDE_WAVE_DATE");
+  }
+  if (wave.capacity !== null && wave.acceptedCount >= wave.capacity) {
+    throw new PpdbPublicError(
+      `Kuota penerimaan pada ${wave.name} sudah penuh (${wave.acceptedCount}/${wave.capacity}).`,
+      409,
+      "QUOTA_FULL",
+    );
+  }
+  return matchedRule;
 }
 
 const applicationSelect = `
@@ -506,13 +723,18 @@ app.get("/", (c) => c.json({ service: "TK Al-Mustam PPDB API", status: "ok" }));
 
 app.get("/ppdb/meta", async (c) => {
   try {
-    const [periods, waves, classes, documentTypes, formFields, criteria] = await Promise.all([
+    const now = new Date();
+    const todayWib = getWibDateString(now);
+    const serverTimeWib = getWibIsoTimestamp(now);
+
+    const [openPeriodsRes, classesRes, documentTypesRes, formFieldsRes, criteriaRes] = await Promise.all([
       pool.query(`
         SELECT
           p.id::text,
           p.nama AS name,
-          p.tanggal_mulai::text AS "registrationStart",
-          p.tanggal_selesai::text AS "registrationEnd",
+          (p.tanggal_mulai AT TIME ZONE 'Asia/Jakarta')::date::text AS "startDate",
+          (p.tanggal_selesai AT TIME ZONE 'Asia/Jakarta')::date::text AS "endDate",
+          p.tanggal_acuan_usia::text AS "ageCutoffDate",
           p.status,
           ta.nama AS "academicYear",
           p.jadwal_wawancara_umum::text AS "generalInterviewScheduledAt",
@@ -520,36 +742,15 @@ app.get("/ppdb/meta", async (c) => {
           COALESCE(p.catatan_wawancara_umum, '') AS "generalInterviewNote"
         FROM periode_ppdb p
         JOIN tahun_ajaran ta ON ta.id = p.tahun_ajaran_id
-        WHERE p.status IN ('OPEN', 'DRAFT')
+        WHERE p.status = 'OPEN'
         ORDER BY p.tanggal_mulai ASC
-      `),
-      pool.query(`
-        SELECT
-          g.id::text,
-          g.periode_ppdb_id::text AS "periodId",
-          g.kode AS code,
-          g.nama AS name,
-          g.periode_label AS period,
-          g.tanggal_mulai::text AS "startDate",
-          g.tanggal_selesai::text AS "endDate",
-          g.kuota AS capacity,
-          g.kuota_label AS quota,
-          g.status,
-          COALESCE(g.keterangan, '') AS description,
-          g.urutan AS "sortOrder",
-          COUNT(a.id) FILTER (WHERE a.status <> 'REJECTED')::int AS "registeredCount",
-          COUNT(a.id) FILTER (WHERE a.status IN ('ACCEPTED', 'COMPLETED'))::int AS "acceptedCount"
-        FROM gelombang_ppdb g
-        LEFT JOIN pendaftaran_ppdb a ON a.gelombang_ppdb_id = g.id
-        GROUP BY g.id
-        ORDER BY g.urutan ASC, g.dibuat_pada ASC
       `),
       pool.query(`
         SELECT
           k.id::text,
           k.nama AS "className",
           k.jenjang AS "classLevel",
-          k.kapasitas AS capacity,
+          k.kapasitas::int AS capacity,
           tp.kode AS "levelCode",
           tp.nama AS "levelName",
           COUNT(sk.id) FILTER (WHERE sk.status = 'ACTIVE')::int AS "enrolledCount"
@@ -567,7 +768,7 @@ app.get("/ppdb/meta", async (c) => {
           nama AS name,
           wajib AS "isRequired",
           deskripsi AS description,
-          urutan AS "sortOrder"
+          urutan::int AS "sortOrder"
         FROM jenis_dokumen_ppdb
         WHERE status = 'ACTIVE' AND status_aktif = TRUE
         ORDER BY urutan ASC, wajib DESC, kode ASC
@@ -575,6 +776,7 @@ app.get("/ppdb/meta", async (c) => {
       pool.query(`
         SELECT
           id::text,
+          periode_ppdb_id::text AS "periodId",
           kode AS code,
           label,
           tipe_field AS "fieldType",
@@ -582,7 +784,7 @@ app.get("/ppdb/meta", async (c) => {
           opsi AS options,
           wajib AS "isRequired",
           bagian AS section,
-          urutan AS "sortOrder"
+          urutan::int AS "sortOrder"
         FROM bidang_formulir_ppdb
         WHERE status_aktif = TRUE
         ORDER BY urutan ASC, dibuat_pada ASC
@@ -593,7 +795,7 @@ app.get("/ppdb/meta", async (c) => {
           kode AS code,
           nama AS name,
           bobot::float AS weight,
-          urutan AS "sortOrder",
+          urutan::int AS "sortOrder",
           tipe_nilai AS "valueType",
           nilai_min::float AS "minValue",
           nilai_max::float AS "maxValue"
@@ -603,23 +805,179 @@ app.get("/ppdb/meta", async (c) => {
       `),
     ]);
 
+    // Fail-closed: tepat 1 periode OPEN
+    const activePeriodRaw = openPeriodsRes.rows.length === 1 ? openPeriodsRes.rows[0] : null;
+    const activePeriod = activePeriodRaw
+      ? {
+          id: String(activePeriodRaw.id),
+          name: String(activePeriodRaw.name),
+          academicYear: String(activePeriodRaw.academicYear),
+          startDate: String(activePeriodRaw.startDate),
+          endDate: String(activePeriodRaw.endDate),
+          ageCutoffDate: (activePeriodRaw.ageCutoffDate as string | null) ?? null,
+          status: String(activePeriodRaw.status),
+          generalInterviewScheduledAt: (activePeriodRaw.generalInterviewScheduledAt as string | null) ?? null,
+          generalInterviewLocation: String(activePeriodRaw.generalInterviewLocation ?? ""),
+          generalInterviewNote: String(activePeriodRaw.generalInterviewNote ?? ""),
+        }
+      : null;
+
+    const [wavesRes, ageRulesRes, feesRes] = activePeriod
+      ? await Promise.all([
+          pool.query(
+            `SELECT
+               g.id::text,
+               g.periode_ppdb_id::text AS "periodId",
+               g.kode AS code,
+               g.nama AS name,
+               COALESCE(g.periode_label, '') AS period,
+               g.tanggal_mulai::text AS "startDate",
+               g.tanggal_selesai::text AS "endDate",
+               g.kuota::int AS capacity,
+               COALESCE(g.kuota_label, '') AS quota,
+               g.status,
+               COALESCE(g.keterangan, '') AS description,
+               g.urutan::int AS "sortOrder",
+               COUNT(a.id) FILTER (WHERE a.status <> 'REJECTED')::int AS "registeredCount",
+               COUNT(a.id) FILTER (WHERE a.status IN ('ACCEPTED', 'COMPLETED'))::int AS "acceptedCount"
+             FROM gelombang_ppdb g
+             LEFT JOIN pendaftaran_ppdb a ON a.gelombang_ppdb_id = g.id
+             WHERE g.periode_ppdb_id = $1::uuid
+             GROUP BY g.id
+             ORDER BY g.urutan ASC, g.dibuat_pada ASC`,
+            [activePeriod.id],
+          ),
+          pool.query(
+            `SELECT
+               a.id::text,
+               a.periode_ppdb_id::text AS "periodId",
+               a.tingkat_pendidikan_id::text AS "educationLevelId",
+               tp.kode AS "levelCode",
+               tp.nama AS "levelName",
+               a.usia_minimum_bulan::int AS "minAgeMonths",
+               a.usia_maksimum_bulan::int AS "maxAgeMonths"
+             FROM aturan_usia_ppdb a
+             JOIN tingkat_pendidikan tp ON tp.id = a.tingkat_pendidikan_id
+             WHERE a.periode_ppdb_id = $1::uuid
+               AND a.status_aktif = TRUE
+               AND a.usia_minimum_bulan IS NOT NULL
+               AND a.usia_maksimum_bulan IS NOT NULL
+             ORDER BY tp.urutan ASC`,
+            [activePeriod.id],
+          ),
+          pool.query(
+            `SELECT
+               b.id::text,
+               b.periode_ppdb_id::text AS "periodId",
+               b.tingkat_pendidikan_id::text AS "educationLevelId",
+               COALESCE(tp.kode, 'ALL') AS "educationLevelCode",
+               COALESCE(tp.nama, 'Semua Jenjang') AS "educationLevelName",
+               b.kode AS code,
+               b.nama_komponen AS name,
+               b.jalur_pendaftaran AS track,
+               b.nominal::float AS amount,
+               b.frekuensi AS frequency,
+               b.catatan AS "billingNote",
+               b.urutan::int AS "sortOrder"
+             FROM biaya_ppdb b
+             LEFT JOIN tingkat_pendidikan tp ON tp.id = b.tingkat_pendidikan_id
+             WHERE b.periode_ppdb_id = $1::uuid
+               AND b.status_aktif = TRUE
+             ORDER BY b.urutan ASC, b.dibuat_pada ASC`,
+            [activePeriod.id],
+          ),
+        ])
+      : [{ rows: [] }, { rows: [] }, { rows: [] }];
+
+    const waves = wavesRes.rows.map((w) => {
+      const startDate = (w.startDate as string | null) ?? null;
+      const endDate = (w.endDate as string | null) ?? null;
+      const capacity = w.capacity === null || w.capacity === undefined ? null : Number(w.capacity);
+      const acceptedCount = Number(w.acceptedCount ?? 0);
+      const remainingQuota = capacity === null ? null : Math.max(capacity - acceptedCount, 0);
+      const isWithinDateWib = Boolean(startDate && endDate && todayWib >= startDate && todayWib <= endDate);
+      return {
+        ...w,
+        capacity,
+        registeredCount: Number(w.registeredCount ?? 0),
+        acceptedCount,
+        remainingQuota,
+        isWithinDateWib,
+      };
+    });
+
+    const ageRules: ActiveAgeRuleRow[] = ageRulesRes.rows.map((r) => ({
+      id: String(r.id),
+      periodId: String(r.periodId),
+      educationLevelId: String(r.educationLevelId),
+      levelCode: String(r.levelCode),
+      levelName: String(r.levelName),
+      minAgeMonths: Number(r.minAgeMonths),
+      maxAgeMonths: Number(r.maxAgeMonths),
+    }));
+
+    let reasonCode = "OPEN";
+    let isOpen = true;
+    if (!activePeriod || activePeriod.status !== "OPEN") {
+      isOpen = false;
+      reasonCode = "NO_OPEN_PERIOD";
+    } else if (todayWib < activePeriod.startDate || todayWib > activePeriod.endDate) {
+      isOpen = false;
+      reasonCode = "OUTSIDE_PERIOD_DATE";
+    } else if (!activePeriod.ageCutoffDate || !isIsoDate(activePeriod.ageCutoffDate) || ageRules.length === 0) {
+      isOpen = false;
+      reasonCode = "AGE_CONFIG_INCOMPLETE";
+    } else {
+      const openWave = waves.find((w) => w.status === "OPEN" && w.isWithinDateWib);
+      if (!openWave) {
+        isOpen = false;
+        reasonCode = "NO_OPEN_WAVE";
+      } else if (openWave.remainingQuota !== null && openWave.remainingQuota <= 0) {
+        isOpen = false;
+        reasonCode = "QUOTA_FULL";
+      }
+    }
+
+    const filteredFormFields = activePeriod
+      ? formFieldsRes.rows.filter((f) => !f.periodId || String(f.periodId) === activePeriod.id)
+      : formFieldsRes.rows.filter((f) => !f.periodId);
+
+    c.header("Cache-Control", "no-store");
     return c.json({
-      periods: periods.rows,
-      waves: waves.rows,
-      classes: classes.rows,
-      documentTypes: documentTypes.rows,
-      formFields: formFields.rows,
-      criteria: criteria.rows,
+      registrationStatus: {
+        isOpen,
+        reasonCode,
+        activePeriodId: activePeriod?.id ?? null,
+        ageCutoffDate: activePeriod?.ageCutoffDate ?? null,
+        serverTimeWib,
+      },
+      activePeriod,
+      periods: activePeriod
+        ? [
+            {
+              ...activePeriod,
+              registrationStart: activePeriod.startDate,
+              registrationEnd: activePeriod.endDate,
+            },
+          ]
+        : [],
+      ageRules,
+      waves,
+      fees: feesRes.rows,
+      classes: classesRes.rows,
+      documentTypes: documentTypesRes.rows,
+      formFields: filteredFormFields,
+      criteria: criteriaRes.rows,
     });
   } catch (error) {
     console.error("[ppdb:meta]", error);
-    return c.json({ error: "Informasi PPDB belum dapat dimuat." }, 503);
+    return c.json({ error: "Informasi PPDB belum dapat dimuat.", code: "META_UNAVAILABLE" }, 503);
   }
 });
 
 app.get("/cms/public", async (c) => {
   try {
-    const [sections, news, programs, facilities, gallery, pages, periods, waves, documentTypes, formFields] = await Promise.all([
+    const [sections, news, programs, facilities, gallery, pages] = await Promise.all([
       pool.query(`
         SELECT kunci_bagian AS "sectionKey", judul AS title, konten AS content, diperbarui_pada AS "updatedAt"
         FROM bagian_cms
@@ -682,66 +1040,9 @@ app.get("/cms/public", async (c) => {
         WHERE status = 'PUBLISHED'
         ORDER BY judul ASC
       `),
-      pool.query(`
-        SELECT
-          p.id::text,
-          p.nama AS name,
-          p.tanggal_mulai::text AS "registrationStart",
-          p.tanggal_selesai::text AS "registrationEnd",
-          p.status,
-          ta.nama AS "academicYear",
-          p.jadwal_wawancara_umum::text AS "generalInterviewScheduledAt",
-          COALESCE(p.lokasi_wawancara_umum, '') AS "generalInterviewLocation",
-          COALESCE(p.catatan_wawancara_umum, '') AS "generalInterviewNote"
-        FROM periode_ppdb p
-        JOIN tahun_ajaran ta ON ta.id = p.tahun_ajaran_id
-        ORDER BY p.tanggal_mulai ASC
-      `),
-      pool.query(`
-        SELECT
-          id::text,
-          periode_ppdb_id::text AS "periodId",
-          kode AS code,
-          nama AS name,
-          periode_label AS period,
-          tanggal_mulai::text AS "startDate",
-          tanggal_selesai::text AS "endDate",
-          kuota AS capacity,
-          kuota_label AS quota,
-          status,
-          COALESCE(keterangan, '') AS description,
-          urutan AS "sortOrder"
-        FROM gelombang_ppdb
-        ORDER BY urutan ASC, dibuat_pada ASC
-      `),
-      pool.query(`
-        SELECT
-          id::text,
-          kode AS code,
-          nama AS name,
-          wajib AS "isRequired",
-          deskripsi AS description,
-          urutan AS "sortOrder"
-        FROM jenis_dokumen_ppdb
-        WHERE status = 'ACTIVE' AND status_aktif = TRUE
-        ORDER BY urutan ASC, wajib DESC, kode ASC
-      `),
-      pool.query(`
-        SELECT
-          id::text,
-          kode AS code,
-          label,
-          tipe_field AS "fieldType",
-          placeholder,
-          opsi AS options,
-          wajib AS "isRequired",
-          bagian AS section,
-          urutan AS "sortOrder"
-        FROM bidang_formulir_ppdb
-        WHERE status_aktif = TRUE
-        ORDER BY urutan ASC, dibuat_pada ASC
-      `),
     ]);
+
+    c.header("Cache-Control", "no-store");
     return c.json({
       sections: sections.rows,
       news: news.rows,
@@ -749,10 +1050,6 @@ app.get("/cms/public", async (c) => {
       facilities: facilities.rows,
       gallery: gallery.rows,
       pages: pages.rows,
-      periods: periods.rows,
-      waves: waves.rows,
-      documentTypes: documentTypes.rows,
-      formFields: formFields.rows,
     });
   } catch (error) {
     console.error("[cms:public]", error);
@@ -918,6 +1215,11 @@ app.post("/registrations/validate", async (c) => {
     return c.json({ error: message }, 400);
   }
 
+  const levelCode = educationLevelCode(registration.program);
+  if (!levelCode) {
+    return c.json({ error: "Program / jenjang pendidikan tidak dikenal. Pilih Playgroup, TK A, atau TK B.", code: "INVALID_EDUCATION_LEVEL" }, 400);
+  }
+
   const requiredDocs = await getActiveRequiredDocumentTypes(pool);
   const duplicate = await pool.query(
     `SELECT a.id::text AS id, a.nomor_pendaftaran, a.status, g.nomor_hp,
@@ -944,53 +1246,130 @@ app.post("/registrations/validate", async (c) => {
     }
   }
 
-  const period = await pool.query(
-    `SELECT id
-     FROM periode_ppdb
-     WHERE status = 'OPEN'
-       AND NOW() BETWEEN tanggal_mulai AND tanggal_selesai
-     ORDER BY tanggal_mulai DESC
-     LIMIT 1`,
+  const periodRes = await pool.query(
+    `SELECT p.id::text, p.nama AS name, ta.nama AS "academicYear",
+            (p.tanggal_mulai AT TIME ZONE 'Asia/Jakarta')::date::text AS "startDate",
+            (p.tanggal_selesai AT TIME ZONE 'Asia/Jakarta')::date::text AS "endDate",
+            p.tanggal_acuan_usia::text AS "ageCutoffDate",
+            p.status
+     FROM periode_ppdb p
+     JOIN tahun_ajaran ta ON ta.id = p.tahun_ajaran_id
+     WHERE p.status = 'OPEN'
+     ORDER BY p.tanggal_mulai DESC
+     LIMIT 2`,
   );
-  if (!period.rows[0]) {
-    return c.json({ error: "Periode pendaftaran belum dibuka." }, 503);
+  if (periodRes.rows.length !== 1) {
+    return c.json({ error: "Periode pendaftaran belum dibuka atau belum siap menerima pendaftaran.", code: "NO_OPEN_PERIOD" }, 409);
+  }
+  const periodRow = periodRes.rows[0] as ActivePeriodRow;
+  const todayWib = getWibDateString();
+
+  const [ageRulesRes, formFieldsRes, educationLevel] = await Promise.all([
+    pool.query(
+      `SELECT a.id::text, a.periode_ppdb_id::text AS "periodId", a.tingkat_pendidikan_id::text AS "educationLevelId",
+              tp.kode AS "levelCode", tp.nama AS "levelName",
+              a.usia_minimum_bulan::int AS "minAgeMonths", a.usia_maksimum_bulan::int AS "maxAgeMonths"
+       FROM aturan_usia_ppdb a
+       JOIN tingkat_pendidikan tp ON tp.id = a.tingkat_pendidikan_id
+       WHERE a.periode_ppdb_id = $1::uuid
+         AND a.status_aktif = TRUE
+         AND a.usia_minimum_bulan IS NOT NULL
+         AND a.usia_maksimum_bulan IS NOT NULL
+       ORDER BY tp.urutan ASC`,
+      [periodRow.id],
+    ),
+    pool.query(
+      `SELECT kode AS code, label, tipe_field AS "fieldType", opsi AS options, wajib AS "isRequired"
+       FROM bidang_formulir_ppdb
+       WHERE status_aktif = TRUE AND (periode_ppdb_id = $1::uuid OR periode_ppdb_id IS NULL)
+       ORDER BY urutan ASC, dibuat_pada ASC`,
+      [periodRow.id],
+    ),
+    pool.query(
+      "SELECT id FROM tingkat_pendidikan WHERE kode = $1 AND status = 'ACTIVE' LIMIT 1",
+      [levelCode],
+    ),
+  ]);
+  if (!educationLevel.rows[0]) {
+    return c.json({ error: "Jenjang pendidikan belum tersedia pada master data.", code: "EDUCATION_LEVEL_NOT_FOUND" }, 409);
   }
 
-  let waveRow: { id: string; nama: string; status: string; kuota: number | null } | null = null;
+  let waveEval: WaveEvalRow | null = null;
   if (registration.waveId) {
     const chosenWave = await pool.query(
-      `SELECT id::text, nama, status, kuota
+      `SELECT id::text, nama, status, tanggal_mulai::text AS start_date, tanggal_selesai::text AS end_date, kuota::int AS kuota
        FROM gelombang_ppdb
        WHERE id = $1 AND periode_ppdb_id = $2
        LIMIT 1`,
-      [registration.waveId, period.rows[0].id],
+      [registration.waveId, periodRow.id],
     );
-    if (!chosenWave.rows[0] || chosenWave.rows[0].status !== "OPEN") {
-      return c.json({ error: "Gelombang pendaftaran yang dipilih belum dibuka atau sudah ditutup." }, 409);
+    const cw = chosenWave.rows[0] as { id: string; nama: string; status: string; start_date: string | null; end_date: string | null; kuota: number | null } | undefined;
+    if (cw) {
+      const waveAccepted = await pool.query(
+        `SELECT COUNT(*)::int AS accepted_count
+         FROM pendaftaran_ppdb
+         WHERE gelombang_ppdb_id = $1
+           AND status IN ('ACCEPTED', 'COMPLETED')`,
+        [cw.id],
+      );
+      waveEval = {
+        id: cw.id,
+        name: cw.nama,
+        status: cw.status,
+        startDate: cw.start_date,
+        endDate: cw.end_date,
+        capacity: cw.kuota,
+        acceptedCount: Number(waveAccepted.rows[0]?.accepted_count ?? 0),
+      };
     }
-    waveRow = chosenWave.rows[0] as { id: string; nama: string; status: string; kuota: number | null };
   } else {
     const openWave = await pool.query(
-      `SELECT id::text, nama, status, kuota
+      `SELECT id::text, nama, status, tanggal_mulai::text AS start_date, tanggal_selesai::text AS end_date, kuota::int AS kuota
        FROM gelombang_ppdb
-       WHERE periode_ppdb_id = $1 AND status = 'OPEN'
+       WHERE periode_ppdb_id = $1
+         AND status = 'OPEN'
+         AND tanggal_mulai IS NOT NULL
+         AND tanggal_selesai IS NOT NULL
+         AND $2::date BETWEEN tanggal_mulai AND tanggal_selesai
        ORDER BY urutan ASC LIMIT 1`,
-      [period.rows[0].id],
+      [periodRow.id, todayWib],
     );
-    waveRow = (openWave.rows[0] as { id: string; nama: string; status: string; kuota: number | null } | undefined) ?? null;
+    const ow = openWave.rows[0] as { id: string; nama: string; status: string; start_date: string | null; end_date: string | null; kuota: number | null } | undefined;
+    if (ow) {
+      const waveAccepted = await pool.query(
+        `SELECT COUNT(*)::int AS accepted_count
+         FROM pendaftaran_ppdb
+         WHERE gelombang_ppdb_id = $1
+           AND status IN ('ACCEPTED', 'COMPLETED')`,
+        [ow.id],
+      );
+      waveEval = {
+        id: ow.id,
+        name: ow.nama,
+        status: ow.status,
+        startDate: ow.start_date,
+        endDate: ow.end_date,
+        capacity: ow.kuota,
+        acceptedCount: Number(waveAccepted.rows[0]?.accepted_count ?? 0),
+      };
+    }
   }
 
-  if (waveRow && Number(waveRow.kuota ?? 0) > 0) {
-    const waveAccepted = await pool.query(
-      `SELECT COUNT(*)::int AS accepted_count
-       FROM pendaftaran_ppdb
-       WHERE gelombang_ppdb_id = $1
-         AND status IN ('ACCEPTED', 'COMPLETED')`,
-      [waveRow.id],
-    );
-    if (Number(waveAccepted.rows[0]?.accepted_count ?? 0) >= Number(waveRow.kuota)) {
-      return c.json({ error: `Kuota penerimaan pada ${waveRow.nama} sudah penuh.` }, 409);
+  try {
+    validatePublicRegistrationSubmission({
+      period: periodRow,
+      wave: waveEval,
+      birthDate: registration.birthDate,
+      levelCode,
+      ageRules: ageRulesRes.rows as ActiveAgeRuleRow[],
+      todayWib,
+    });
+    validateCustomFormFieldValues(formFieldsRes.rows as ActiveFormFieldRow[], registration.customFields);
+  } catch (err) {
+    if (err instanceof PpdbPublicError) {
+      return c.json({ error: err.message, code: err.code }, err.status as 400 | 409 | 422);
     }
+    throw err;
   }
 
   if (registration.guardianNik) {
@@ -1006,14 +1385,6 @@ app.post("/registrations/validate", async (c) => {
         }, 409);
       }
     }
-  }
-
-  const educationLevel = await pool.query(
-    "SELECT id FROM tingkat_pendidikan WHERE kode = $1 AND status = 'ACTIVE' LIMIT 1",
-    [educationLevelCode(registration.program)],
-  );
-  if (!educationLevel.rows[0]) {
-    return c.json({ error: "Jenjang pendidikan belum tersedia pada master data." }, 409);
   }
 
   return c.json({ ok: true, requiredDocumentCodes: requiredDocs.map((d) => d.code) });
@@ -1100,6 +1471,22 @@ app.post("/registrations/stage-document", async (c) => {
   );
 });
 
+app.post("/registrations/cleanup-staged", async (c) => {
+  if (!hasAdminAccess(c.req.raw)) {
+    return c.json({ error: "Akses admin tidak valid." }, 401);
+  }
+  const body = (await c.req.json().catch(() => null)) as { tokens?: unknown } | null;
+  const rawTokens = Array.isArray(body?.tokens) ? body.tokens.slice(0, 20) : [];
+  let deleted = 0;
+  for (const raw of rawTokens) {
+    const claims = verifyStagedDocumentToken(raw);
+    if (!claims) continue;
+    await s3.send(new DeleteObjectCommand({ Bucket: "ppdb-documents", Key: claims.key })).catch(() => undefined);
+    deleted += 1;
+  }
+  return c.json({ ok: true, deleted });
+});
+
 app.post("/registrations", async (c) => {
   const rl = checkRateLimit("ppdb_register", clientIp(c.req.raw), 12, 10 * 60 * 1000);
   if (!rl.allowed) {
@@ -1117,6 +1504,14 @@ app.post("/registrations", async (c) => {
   } catch (error) {
     const message = error instanceof Error ? error.message : "Data pendaftaran tidak valid.";
     return c.json({ error: message }, 400);
+  }
+
+  const levelCode = educationLevelCode(registration.program);
+  if (!levelCode) {
+    return c.json(
+      { error: "Program / jenjang pendidikan tidak dikenal. Pilih Playgroup, TK A, atau TK B.", code: "INVALID_EDUCATION_LEVEL" },
+      400,
+    );
   }
 
   // Enforce 5/5 (all active required documents) staged & verified BEFORE inserting into database
@@ -1162,9 +1557,11 @@ app.post("/registrations", async (c) => {
   const client = await pool.connect();
   try {
     await client.query("BEGIN");
+    await client.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [`ppdb_nik:${registration.nik}`]);
 
     const duplicate = await client.query(
       `SELECT a.id::text AS id, a.nomor_pendaftaran, a.status, g.nomor_hp,
+              a.periode_ppdb_id::text AS periode_ppdb_id, a.gelombang_ppdb_id::text AS gelombang_ppdb_id,
               (SELECT COUNT(*)::int FROM dokumen_pendaftaran_ppdb d WHERE d.pendaftaran_ppdb_id = a.id) AS doc_count
        FROM pendaftaran_ppdb a
        JOIN wali_siswa g ON g.id = a.wali_utama_id
@@ -1173,6 +1570,14 @@ app.post("/registrations", async (c) => {
        LIMIT 1`,
       [registration.nik],
     );
+    let incompleteDuplicate: {
+      id: string;
+      applicationNumber: string;
+      status: string;
+      periodId: string | null;
+      waveId: string | null;
+    } | null = null;
+
     if (duplicate.rows[0]) {
       if (canonicalPhone(String(duplicate.rows[0].nomor_hp ?? "")) !== canonicalPhone(registration.whatsapp)) {
         await client.query("ROLLBACK");
@@ -1184,107 +1589,198 @@ app.post("/registrations", async (c) => {
       const existingStatus = String(duplicate.rows[0].status);
       const existingDocCount = Number(duplicate.rows[0].doc_count ?? 0);
 
-      // If an earlier incomplete submission had missing documents, attach the 5/5 staged documents atomically
       if (["SUBMITTED", "NEEDS_REVISION"].includes(existingStatus) && existingDocCount < requiredDocs.length) {
-        for (const claim of stagedClaimsList) {
-          await client.query(
-            `INSERT INTO dokumen_pendaftaran_ppdb (
-               pendaftaran_ppdb_id, jenis_dokumen_id, kode_jenis_dokumen, nama_file, file_url,
-               status_verifikasi, mime_type, ukuran_byte
-             ) VALUES ($1, $2, $3, $4, $5, 'PENDING', $6, $7)
-             ON CONFLICT (pendaftaran_ppdb_id, kode_jenis_dokumen) DO UPDATE SET
-               jenis_dokumen_id = EXCLUDED.jenis_dokumen_id,
-               nama_file = EXCLUDED.nama_file,
-               file_url = EXCLUDED.file_url,
-               status_verifikasi = 'PENDING',
-               mime_type = EXCLUDED.mime_type,
-               ukuran_byte = EXCLUDED.ukuran_byte,
-               diunggah_pada = NOW()
-             WHERE dokumen_pendaftaran_ppdb.status_verifikasi <> 'VERIFIED'`,
-            [
-              existingId,
-              claim.docTypeId,
-              claim.docType,
-              claim.fileName,
-              claim.key,
-              claim.mimeType,
-              claim.size,
-            ],
-          );
-        }
-        await client.query("COMMIT");
+        incompleteDuplicate = {
+          id: existingId,
+          applicationNumber: existingAppNo,
+          status: existingStatus,
+          periodId: (duplicate.rows[0].periode_ppdb_id as string | null) ?? null,
+          waveId: (duplicate.rows[0].gelombang_ppdb_id as string | null) ?? null,
+        };
+      } else {
+        await client.query("ROLLBACK");
+        await Promise.all(
+          stagedClaimsList.map((claim) =>
+            s3.send(new DeleteObjectCommand({ Bucket: "ppdb-documents", Key: claim.key })).catch(() => undefined),
+          ),
+        );
         return c.json({
           id: existingId,
           applicationNumber: existingAppNo,
           duplicate: true,
         }, 200);
       }
-
-      await client.query("ROLLBACK");
-      await Promise.all(
-        stagedClaimsList.map((claim) =>
-          s3.send(new DeleteObjectCommand({ Bucket: "ppdb-documents", Key: claim.key })).catch(() => undefined),
-        ),
-      );
-      return c.json({
-        id: existingId,
-        applicationNumber: existingAppNo,
-        duplicate: true,
-      }, 200);
     }
 
-    const period = await client.query(
-      `SELECT id
-       FROM periode_ppdb
-       WHERE status = 'OPEN'
-         AND NOW() BETWEEN tanggal_mulai AND tanggal_selesai
-       ORDER BY tanggal_mulai DESC
-       LIMIT 1`,
+    const periodRes = await client.query(
+      `SELECT p.id::text, p.nama AS name, ta.nama AS "academicYear",
+              (p.tanggal_mulai AT TIME ZONE 'Asia/Jakarta')::date::text AS "startDate",
+              (p.tanggal_selesai AT TIME ZONE 'Asia/Jakarta')::date::text AS "endDate",
+              p.tanggal_acuan_usia::text AS "ageCutoffDate",
+              p.status
+       FROM periode_ppdb p
+       JOIN tahun_ajaran ta ON ta.id = p.tahun_ajaran_id
+       WHERE p.status = 'OPEN'
+       ORDER BY p.tanggal_mulai DESC
+       LIMIT 2
+       FOR UPDATE OF p`,
     );
-    if (!period.rows[0]) {
+    if (periodRes.rows.length !== 1) {
       await client.query("ROLLBACK");
-      return c.json({ error: "Periode pendaftaran belum dibuka." }, 503);
+      return c.json(
+        { error: "Periode pendaftaran belum dibuka atau belum siap menerima pendaftaran.", code: "NO_OPEN_PERIOD" },
+        409,
+      );
     }
+    const periodRow = periodRes.rows[0] as ActivePeriodRow;
+    if (incompleteDuplicate && incompleteDuplicate.periodId && incompleteDuplicate.periodId !== periodRow.id) {
+      await client.query("ROLLBACK");
+      return c.json(
+        { error: "Pendaftaran sebelumnya berada pada periode yang sudah ditutup dan tidak dapat dilanjutkan pada periode aktif.", code: "DUPLICATE_PERIOD_MISMATCH" },
+        409,
+      );
+    }
+    const period = { rows: [{ id: periodRow.id }] };
+    const todayWib = getWibDateString();
 
-    let resolvedWaveId: string | null = registration.waveId;
-    let waveRow: { id: string; nama: string; status: string; kuota: number | null } | null = null;
+    const [ageRulesRes, formFieldsRes] = await Promise.all([
+      client.query(
+        `SELECT a.id::text, a.periode_ppdb_id::text AS "periodId", a.tingkat_pendidikan_id::text AS "educationLevelId",
+                tp.kode AS "levelCode", tp.nama AS "levelName",
+                a.usia_minimum_bulan::int AS "minAgeMonths", a.usia_maksimum_bulan::int AS "maxAgeMonths"
+         FROM aturan_usia_ppdb a
+         JOIN tingkat_pendidikan tp ON tp.id = a.tingkat_pendidikan_id
+         WHERE a.periode_ppdb_id = $1::uuid
+           AND a.status_aktif = TRUE
+           AND a.usia_minimum_bulan IS NOT NULL
+           AND a.usia_maksimum_bulan IS NOT NULL
+         ORDER BY tp.urutan ASC`,
+        [periodRow.id],
+      ),
+      client.query(
+        `SELECT kode AS code, label, tipe_field AS "fieldType", opsi AS options, wajib AS "isRequired"
+         FROM bidang_formulir_ppdb
+         WHERE status_aktif = TRUE AND (periode_ppdb_id = $1::uuid OR periode_ppdb_id IS NULL)
+         ORDER BY urutan ASC, dibuat_pada ASC`,
+        [periodRow.id],
+      ),
+    ]);
+
+    type WaveLockRow = {
+      id: string;
+      nama: string;
+      status: string;
+      start_date: string | null;
+      end_date: string | null;
+      kuota: number | null;
+    };
+    let resolvedWaveId: string | null = registration.waveId ?? incompleteDuplicate?.waveId ?? null;
+    let waveRow: WaveLockRow | null = null;
     if (resolvedWaveId) {
       const chosenWave = await client.query(
-        `SELECT id::text, nama, status, kuota
+        `SELECT id::text, nama, status, tanggal_mulai::text AS start_date, tanggal_selesai::text AS end_date, kuota::int AS kuota
          FROM gelombang_ppdb
          WHERE id = $1 AND periode_ppdb_id = $2
-         LIMIT 1`,
-        [resolvedWaveId, period.rows[0].id],
+         LIMIT 1 FOR UPDATE`,
+        [resolvedWaveId, periodRow.id],
       );
-      if (!chosenWave.rows[0] || chosenWave.rows[0].status !== "OPEN") {
-        await client.query("ROLLBACK");
-        return c.json({ error: "Gelombang pendaftaran yang dipilih belum dibuka atau sudah ditutup." }, 409);
-      }
-      waveRow = chosenWave.rows[0] as { id: string; nama: string; status: string; kuota: number | null };
+      waveRow = (chosenWave.rows[0] as WaveLockRow | undefined) ?? null;
     } else {
       const openWave = await client.query(
-        `SELECT id::text, nama, status, kuota
+        `SELECT id::text, nama, status, tanggal_mulai::text AS start_date, tanggal_selesai::text AS end_date, kuota::int AS kuota
          FROM gelombang_ppdb
-         WHERE periode_ppdb_id = $1 AND status = 'OPEN'
-         ORDER BY urutan ASC LIMIT 1`,
-        [period.rows[0].id],
+         WHERE periode_ppdb_id = $1
+           AND status = 'OPEN'
+           AND tanggal_mulai IS NOT NULL
+           AND tanggal_selesai IS NOT NULL
+           AND $2::date BETWEEN tanggal_mulai AND tanggal_selesai
+         ORDER BY urutan ASC LIMIT 1 FOR UPDATE`,
+        [periodRow.id, todayWib],
       );
-      waveRow = (openWave.rows[0] as { id: string; nama: string; status: string; kuota: number | null } | undefined) ?? null;
+      waveRow = (openWave.rows[0] as WaveLockRow | undefined) ?? null;
       resolvedWaveId = waveRow?.id ?? null;
     }
 
-    if (waveRow && Number(waveRow.kuota ?? 0) > 0) {
-      const waveAccepted = await client.query(
-        `SELECT COUNT(*)::int AS accepted_count
-         FROM pendaftaran_ppdb
-         WHERE gelombang_ppdb_id = $1
-           AND status IN ('ACCEPTED', 'COMPLETED')`,
-        [waveRow.id],
+    const acceptedCount = waveRow
+      ? Number(
+          (
+            await client.query(
+              `SELECT COUNT(*)::int AS accepted_count
+               FROM pendaftaran_ppdb
+               WHERE gelombang_ppdb_id = $1
+                 AND status IN ('ACCEPTED', 'COMPLETED')`,
+              [waveRow.id],
+            )
+          ).rows[0]?.accepted_count ?? 0,
+        )
+      : 0;
+
+    let sanitizedCustomFields: Record<string, string | boolean>;
+    try {
+      validatePublicRegistrationSubmission({
+        period: periodRow,
+        wave: waveRow
+          ? {
+              id: waveRow.id,
+              name: waveRow.nama,
+              status: waveRow.status,
+              startDate: waveRow.start_date,
+              endDate: waveRow.end_date,
+              capacity: waveRow.kuota,
+              acceptedCount,
+            }
+          : null,
+        birthDate: registration.birthDate,
+        levelCode,
+        ageRules: ageRulesRes.rows as ActiveAgeRuleRow[],
+        todayWib,
+      });
+      sanitizedCustomFields = validateCustomFormFieldValues(
+        formFieldsRes.rows as ActiveFormFieldRow[],
+        registration.customFields,
       );
-      if (Number(waveAccepted.rows[0]?.accepted_count ?? 0) >= Number(waveRow.kuota)) {
-        await client.query("ROLLBACK");
-        return c.json({ error: `Kuota penerimaan pada ${waveRow.nama} sudah penuh.` }, 409);
+    } catch (err) {
+      await client.query("ROLLBACK");
+      if (err instanceof PpdbPublicError) {
+        return c.json({ error: err.message, code: err.code }, err.status as 400 | 409 | 422);
       }
+      throw err;
+    }
+
+    // NEW-01 CLOSED: Pelengkapan dokumen untuk duplikat hanya terjadi SETELAH seluruh validasi periode/gelombang/kuota/usia/customFields lolos
+    if (incompleteDuplicate) {
+      for (const claim of stagedClaimsList) {
+        await client.query(
+          `INSERT INTO dokumen_pendaftaran_ppdb (
+             pendaftaran_ppdb_id, jenis_dokumen_id, kode_jenis_dokumen, nama_file, file_url,
+             status_verifikasi, mime_type, ukuran_byte
+           ) VALUES ($1, $2, $3, $4, $5, 'PENDING', $6, $7)
+           ON CONFLICT (pendaftaran_ppdb_id, kode_jenis_dokumen) DO UPDATE SET
+             jenis_dokumen_id = EXCLUDED.jenis_dokumen_id,
+             nama_file = EXCLUDED.nama_file,
+             file_url = EXCLUDED.file_url,
+             status_verifikasi = 'PENDING',
+             mime_type = EXCLUDED.mime_type,
+             ukuran_byte = EXCLUDED.ukuran_byte,
+             diunggah_pada = NOW()
+           WHERE dokumen_pendaftaran_ppdb.status_verifikasi <> 'VERIFIED'`,
+          [
+            incompleteDuplicate.id,
+            claim.docTypeId,
+            claim.docType,
+            claim.fileName,
+            claim.key,
+            claim.mimeType,
+            claim.size,
+          ],
+        );
+      }
+      await client.query("COMMIT");
+      return c.json({
+        id: incompleteDuplicate.id,
+        applicationNumber: incompleteDuplicate.applicationNumber,
+        duplicate: true,
+      }, 200);
     }
 
     let guardianId: string;
@@ -1387,11 +1883,11 @@ app.post("/registrations", async (c) => {
 
     const educationLevel = await client.query(
       "SELECT id FROM tingkat_pendidikan WHERE kode = $1 AND status = 'ACTIVE' LIMIT 1",
-      [educationLevelCode(registration.program)],
+      [levelCode],
     );
     if (!educationLevel.rows[0]) {
       await client.query("ROLLBACK");
-      return c.json({ error: "Jenjang pendidikan belum tersedia pada master data." }, 409);
+      return c.json({ error: "Jenjang pendidikan belum tersedia pada master data.", code: "EDUCATION_LEVEL_NOT_FOUND" }, 409);
     }
 
     const initialMetadataObj: Record<string, unknown> = {
@@ -1410,8 +1906,8 @@ app.post("/registrations", async (c) => {
       longitude: registration.longitude,
       locationMapsUrl: registration.locationMapsUrl,
     };
-    if (Object.keys(registration.customFields).length > 0) {
-      initialMetadataObj.customFields = registration.customFields;
+    if (Object.keys(sanitizedCustomFields).length > 0) {
+      initialMetadataObj.customFields = sanitizedCustomFields;
     }
     const initialMetadata = JSON.stringify(initialMetadataObj);
 
@@ -1564,8 +2060,14 @@ app.post("/registrations", async (c) => {
     }, 201);
   } catch (error) {
     await client.query("ROLLBACK");
+    if ((error as { code?: string })?.code === "23505") {
+      return c.json(
+        { error: "Data NIK atau nomor pendaftaran sudah terdaftar pada sistem.", code: "DUPLICATE_ENTRY" },
+        409,
+      );
+    }
     console.error("[ppdb:create]", error);
-    return c.json({ error: "Pendaftaran belum dapat disimpan. Silakan coba lagi." }, 500);
+    return c.json({ error: "Pendaftaran belum dapat disimpan. Silakan coba lagi.", code: "INTERNAL_ERROR" }, 500);
   } finally {
     client.release();
   }

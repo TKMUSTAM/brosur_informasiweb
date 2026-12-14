@@ -16,7 +16,7 @@ const loadSearchOverlay = () => import('./SearchOverlay')
 const SearchOverlay = lazy(loadSearchOverlay)
 
 export default function Navbar() {
-  const { data } = useCMS()
+  const { data, ppdbOperational } = useCMS()
   const site = data.site
 
   const [scrolled, setScrolled] = useState(false)
@@ -198,7 +198,7 @@ export default function Navbar() {
             </button>
 
             {/* PPDB Action Button */}
-            {data.pageContent.ppdb.registrationOpen && (data.pageContent.ppdb.waves?.some((w) => w.status === 'OPEN') ?? true) ? (
+            {ppdbOperational.isOpen ? (
               <Link
                 to="/ppdb/daftar"
                 className="group inline-flex min-h-10 items-center gap-1.5 rounded-xl bg-primary px-4 py-2 text-xs font-bold text-white transition-colors hover:bg-primary-light focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-gold sm:text-sm"
@@ -325,7 +325,7 @@ export default function Navbar() {
 
             {/* Mobile Primary Action */}
             <div>
-              {data.pageContent.ppdb.registrationOpen && (data.pageContent.ppdb.waves?.some((w) => w.status === 'OPEN') ?? true) ? (
+              {ppdbOperational.isOpen ? (
                 <Link
                   to="/ppdb/daftar"
                   onClick={() => setMobileOpen(false)}

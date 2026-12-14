@@ -21,6 +21,7 @@ import { Button } from '../ui/Buttons'
 import SearchableSelect, { type SelectOptionItem } from '../ui/SearchableSelect'
 import { useCMS } from '../../hooks/useCMS'
 import { programs as defaultPrograms } from '../../data/programs'
+import { calculateAgeAtCutoff } from '../../lib/ppdbOperational'
 import {
   preflightPpdbRegistration,
   stagePpdbDocument,
@@ -43,34 +44,6 @@ import {
 } from '../../lib/wilayah'
 
 const DRAFT_STORAGE_KEY = 'mustam_ppdb_draft_v2'
-
-function computeChildAge(dateStr: string): { valid: boolean; years: number; months: number; error?: string } {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
-    return { valid: false, years: 0, months: 0, error: 'Tanggal lahir tidak valid' }
-  }
-  const birth = new Date(`${dateStr}T00:00:00`)
-  const now = new Date()
-  if (Number.isNaN(birth.getTime()) || birth.getTime() > now.getTime()) {
-    return { valid: false, years: 0, months: 0, error: 'Tanggal lahir tidak boleh di masa depan' }
-  }
-  let years = now.getFullYear() - birth.getFullYear()
-  let months = now.getMonth() - birth.getMonth()
-  if (now.getDate() < birth.getDate()) months -= 1
-  if (months < 0) {
-    years -= 1
-    months += 12
-  }
-  const exactYears = years + months / 12
-  if (exactYears < 1 || exactYears > 10) {
-    return {
-      valid: false,
-      years,
-      months,
-      error: 'Usia calon siswa harus berada pada rentang PAUD/TK (1 sampai 10 tahun)',
-    }
-  }
-  return { valid: true, years, months }
-}
 
 type FormState = {
   // Calon siswa & lokasi
@@ -175,19 +148,6 @@ const empty: FormState = {
   catatanMedis: '',
 }
 
-const DEFAULT_DOCUMENT_FIELDS: Array<{
-  code: PpdbDocumentType
-  name: string
-  isRequired: boolean
-  description?: string | null
-}> = [
-  { code: 'KARTU_KELUARGA', name: 'Kartu Keluarga', isRequired: true },
-  { code: 'AKTA_KELAHIRAN', name: 'Akta Kelahiran Anak', isRequired: true },
-  { code: 'KTP_WALI', name: 'KTP Orang Tua / Wali', isRequired: true },
-  { code: 'PAS_FOTO', name: 'Pas Foto Calon Siswa', isRequired: true },
-  { code: 'RIWAYAT_KESEHATAN', name: 'Riwayat Kesehatan', isRequired: true },
-]
-
 const FIELD_DOM_IDS: Record<string, string> = {
   nama: 'nama',
   nik: 'nik',
@@ -211,13 +171,13 @@ const FIELD_DOM_IDS: Record<string, string> = {
 }
 
 export default function PPDBForm() {
-  const { data } = useCMS()
+  const { data, ppdbOperational } = useCMS()
   const site = data.site
   const programs = data.programs.length > 0 ? data.programs : defaultPrograms
   const ppdb = data.pageContent.ppdb
-  const activeDocumentFields =
-    ppdb.documentTypes && ppdb.documentTypes.length > 0 ? ppdb.documentTypes : DEFAULT_DOCUMENT_FIELDS
-  const customFormFields = ppdb.formFields ?? []
+  const activeDocumentFields = ppdbOperational.documentTypes
+  const requiredDocumentFields = activeDocumentFields.filter((doc) => doc.isRequired !== false)
+  const customFormFields = ppdbOperational.formFields
 
   const formRef = useRef<HTMLFormElement>(null)
   const stepHeadingRef = useRef<HTMLHeadingElement>(null)
@@ -636,7 +596,11 @@ export default function PPDBForm() {
     if (!form.tanggalLahir) {
       errs.tanggalLahir = 'Tanggal lahir wajib diisi'
     } else {
-      const ageCheck = computeChildAge(form.tanggalLahir)
+      const ageCheck = calculateAgeAtCutoff(
+        form.tanggalLahir,
+        ppdbOperational.ageCutoffDate,
+        ppdbOperational.ageRules,
+      )
       if (!ageCheck.valid && ageCheck.error) {
         errs.tanggalLahir = ageCheck.error
       }
@@ -687,7 +651,8 @@ export default function PPDBForm() {
       }
     }
     for (const doc of activeDocumentFields) {
-      if (!documents[doc.code]) {
+      const required = 'isRequired' in doc ? doc.isRequired !== false : true
+      if (required && !documents[doc.code]) {
         errs[doc.code] = `${doc.name} wajib diunggah`
       }
     }
@@ -799,6 +764,7 @@ export default function PPDBForm() {
         whatsapp: form.whatsapp.trim(),
         email: form.email.trim(),
         guardianAddress: resolvedGuardianAddress,
+        waveId: ppdbOperational.activeOpenWave?.id,
         customFields: customValues,
         notificationPreferences: {
           whatsapp: notifWhatsapp,
@@ -826,8 +792,12 @@ export default function PPDBForm() {
       for (let i = 0; i < totalDocs; i += 1) {
         const field = activeDocumentFields[i]
         const file = documents[field.code]
+        const required = 'isRequired' in field ? field.isRequired !== false : true
         if (!file) {
-          throw new Error(`Berkas ${field.name} wajib diunggah lengkap (${i}/${totalDocs}).`)
+          if (required) {
+            throw new Error(`Berkas ${field.name} wajib diunggah lengkap (${i}/${totalDocs}).`)
+          }
+          continue
         }
         const fileKey = `${file.name}:${file.size}:${file.lastModified}`
         const cached = stagedCacheRef.current[field.code]
@@ -869,11 +839,13 @@ export default function PPDBForm() {
     }
   }
 
-  if (!ppdb.registrationOpen) {
+  if (!ppdbOperational.isOpen) {
     return (
       <div className="rounded-3xl border border-primary/15 bg-white p-8 text-center shadow-soft sm:p-12">
         <h2 className="font-heading text-2xl font-extrabold text-primary">Pendaftaran belum dibuka</h2>
-        <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-ink-soft">{ppdb.notice}</p>
+        <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-ink-soft">
+          {ppdbOperational.error || ppdb.closedMessage || ppdb.notice}
+        </p>
         <a
           href={`https://wa.me/${site.contact.whatsapp}`}
           className="mt-6 inline-flex min-h-12 items-center rounded-full bg-primary px-6 text-sm font-bold text-white"
@@ -1602,7 +1574,9 @@ export default function PPDBForm() {
               <h2 ref={stepHeadingRef} tabIndex={-1} className="font-heading text-lg font-extrabold text-primary outline-none">
                 Langkah 2: Data Orang Tua &amp; Berkas
               </h2>
-              <p className="text-xs text-ink-soft">Kontak aktif untuk koordinasi observasi serta unggah 5 berkas wajib pendaftaran</p>
+              <p className="text-xs text-ink-soft">
+                Kontak aktif untuk koordinasi observasi serta unggah berkas persyaratan pendaftaran
+              </p>
             </div>
           </div>
 
@@ -1902,7 +1876,7 @@ export default function PPDBForm() {
           {customFormFields.length > 0 && (
             <fieldset className="rounded-2xl border border-primary/20 bg-cream p-5 space-y-4">
               <legend className="px-2 text-xs font-bold uppercase tracking-wider text-primary">
-                Informasi Tambahan PPDB {ppdb.academicYear}
+                Informasi Tambahan PPDB {ppdbOperational.academicYear ?? ''}
               </legend>
               <div className="grid gap-4 sm:grid-cols-2">
                 {customFormFields.map((field) => {
@@ -1996,49 +1970,62 @@ export default function PPDBForm() {
 
           <fieldset className="rounded-2xl border border-primary/20 bg-cream p-5">
             <legend className="px-2 text-xs font-bold uppercase tracking-wider text-primary">
-              Berkas Pendaftaran ({Object.values(documents).filter(Boolean).length}/{activeDocumentFields.length} Wajib)
+              Berkas Pendaftaran (
+              {requiredDocumentFields.filter((doc) => Boolean(documents[doc.code])).length}/
+              {requiredDocumentFields.length} Wajib)
             </legend>
-            <p className="mb-4 text-xs leading-relaxed text-ink-soft">
-              Seluruh {activeDocumentFields.length} berkas di bawah ini wajib diunggah lengkap dalam format PDF, JPG, PNG, atau WebP (maksimal 5 MB per berkas).
-            </p>
-            <div className="grid gap-4 sm:grid-cols-2">
-              {activeDocumentFields.map((doc) => {
-                const docInputId = `doc-${doc.code}`
-                return (
-                  <div
-                    key={doc.code}
-                    className={`rounded-2xl border-2 bg-white p-4 transition-colors ${
-                      errors[doc.code] ? 'border-warmred-dark bg-softred/30' : 'border-primary/35 hover:border-primary/70'
-                    }`}
-                  >
-                    <label htmlFor={docInputId} className="flex items-center gap-2 text-sm font-bold text-primary">
-                      <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      <span>{doc.name} (Wajib)</span>
-                    </label>
-                    {doc.description && (
-                      <span className="mt-1 block text-xs text-ink-soft">{doc.description}</span>
-                    )}
-                    <input
-                      id={docInputId}
-                      name={docInputId}
-                      data-field-key={doc.code}
-                      type="file"
-                      required
-                      accept="application/pdf,image/jpeg,image/png,image/webp"
-                      onChange={selectDocument(doc.code)}
-                      className="mt-3 block min-h-11 w-full text-xs text-ink-soft file:mr-3 file:min-h-10 file:rounded-full file:border file:border-primary/30 file:bg-softgreen file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-primary"
-                      {...fieldAria(doc.code, docInputId)}
-                    />
-                    {documents[doc.code] && (
-                      <span className="mt-2 block truncate text-xs font-semibold text-primary">
-                        Terpilih: {documents[doc.code]?.name}
-                      </span>
-                    )}
-                    {renderFieldError(doc.code, docInputId)}
-                  </div>
-                )
-              })}
-            </div>
+            {activeDocumentFields.length === 0 ? (
+              <p className="text-xs leading-relaxed text-ink-soft">
+                Tidak ada unggahan berkas persyaratan yang diwajibkan oleh panitia pada konfigurasi periode ini. Anda dapat langsung melanjutkan ke konfirmasi pendaftaran.
+              </p>
+            ) : (
+              <>
+                <p className="mb-4 text-xs leading-relaxed text-ink-soft">
+                  Unggah berkas sesuai ketentuan di bawah dalam format PDF, JPG, PNG, atau WebP (maksimal 5 MB per berkas).
+                </p>
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {activeDocumentFields.map((doc) => {
+                    const docInputId = `doc-${doc.code}`
+                    const isRequired = doc.isRequired !== false
+                    return (
+                      <div
+                        key={doc.code}
+                        className={`rounded-2xl border-2 bg-white p-4 transition-colors ${
+                          errors[doc.code] ? 'border-warmred-dark bg-softred/30' : 'border-primary/35 hover:border-primary/70'
+                        }`}
+                      >
+                        <label htmlFor={docInputId} className="flex items-center gap-2 text-sm font-bold text-primary">
+                          <Upload className="h-4 w-4 shrink-0" aria-hidden="true" />
+                          <span>
+                            {doc.name} ({isRequired ? 'Wajib' : 'Opsional'})
+                          </span>
+                        </label>
+                        {doc.description && (
+                          <span className="mt-1 block text-xs text-ink-soft">{doc.description}</span>
+                        )}
+                        <input
+                          id={docInputId}
+                          name={docInputId}
+                          data-field-key={doc.code}
+                          type="file"
+                          required={isRequired}
+                          accept="application/pdf,image/jpeg,image/png,image/webp"
+                          onChange={selectDocument(doc.code)}
+                          className="mt-3 block min-h-11 w-full text-xs text-ink-soft file:mr-3 file:min-h-10 file:rounded-full file:border file:border-primary/30 file:bg-softgreen file:px-3.5 file:py-2 file:text-xs file:font-bold file:text-primary"
+                          {...fieldAria(doc.code, docInputId)}
+                        />
+                        {documents[doc.code] && (
+                          <span className="mt-2 block truncate text-xs font-semibold text-primary">
+                            Terpilih: {documents[doc.code]?.name}
+                          </span>
+                        )}
+                        {renderFieldError(doc.code, docInputId)}
+                      </div>
+                    )
+                  })}
+                </div>
+              </>
+            )}
           </fieldset>
 
           <div className="flex flex-wrap justify-between gap-3 pt-4">

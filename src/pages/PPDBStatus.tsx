@@ -5,17 +5,8 @@ import {
   lookupPpdbStatus,
   reuploadPpdbDocument,
   validateDocumentFileBinary,
-  type PpdbDocumentType,
   type PpdbLookupResult,
 } from '../lib/ppdbApi'
-
-const DEFAULT_DOCUMENT_TYPES: Array<{ code: PpdbDocumentType; name: string; isRequired: boolean }> = [
-  { code: 'KARTU_KELUARGA', name: 'Kartu Keluarga (KK)', isRequired: true },
-  { code: 'AKTA_KELAHIRAN', name: 'Akta Kelahiran Anak', isRequired: true },
-  { code: 'KTP_WALI', name: 'KTP Orang Tua / Wali', isRequired: true },
-  { code: 'PAS_FOTO', name: 'Pas Foto Calon Siswa', isRequired: true },
-  { code: 'RIWAYAT_KESEHATAN', name: 'Riwayat Kesehatan / Imunisasi', isRequired: true },
-]
 
 const VERIFICATION_STAGE_STATUSES = new Set(['SUBMITTED', 'NEEDS_REVISION'])
 
@@ -103,10 +94,7 @@ export default function PPDBStatus() {
 
   const documentCatalog = useMemo(() => {
     const map = new Map<string, { code: string; name: string; isRequired: boolean }>()
-    const source =
-      result?.documentTypes && result.documentTypes.length > 0
-        ? result.documentTypes
-        : DEFAULT_DOCUMENT_TYPES
+    const source = Array.isArray(result?.documentTypes) ? result.documentTypes : []
     for (const item of source) {
       map.set(item.code, { code: item.code, name: item.name, isRequired: Boolean(item.isRequired) })
     }

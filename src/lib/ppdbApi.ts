@@ -96,18 +96,98 @@ export type PpdbLookupResult = {
   updatedAt?: string
 }
 
+export type PpdbMetaAgeRule = {
+  id: string
+  periodId: string
+  educationLevelId: string
+  levelCode: string
+  levelName: string
+  minAgeMonths: number
+  maxAgeMonths: number
+}
+
+export type PpdbMetaWave = {
+  id: string
+  periodId?: string
+  code?: string
+  name: string
+  period: string
+  startDate?: string | null
+  endDate?: string | null
+  capacity?: number | null
+  quota?: string
+  status: 'OPEN' | 'CLOSED' | 'UPCOMING' | 'DRAFT' | string
+  description?: string
+  sortOrder?: number
+  registeredCount?: number
+  acceptedCount?: number
+  remainingQuota?: number | null
+  isWithinDateWib?: boolean
+}
+
+export type PpdbMetaFee = {
+  id: string
+  periodId: string
+  educationLevelId: string | null
+  educationLevelCode: string
+  educationLevelName: string
+  code: string
+  name: string
+  track: string | null
+  amount: number
+  frequency: 'ONCE' | 'MONTHLY' | 'ANNUAL' | 'INSTALLMENT' | string
+  billingNote: string | null
+  sortOrder: number
+}
+
+export type PpdbMetaFormField = {
+  id: string
+  periodId?: string | null
+  code: string
+  label: string
+  fieldType: 'text' | 'textarea' | 'number' | 'date' | 'select' | 'checkbox'
+  placeholder?: string | null
+  options?: string[]
+  isRequired: boolean
+  section?: string
+  sortOrder?: number
+}
+
 export type PpdbMeta = {
+  registrationStatus?: {
+    isOpen: boolean
+    reasonCode: string
+    activePeriodId: string | null
+    ageCutoffDate: string | null
+    serverTimeWib?: string
+  }
+  activePeriod?: {
+    id: string
+    name: string
+    academicYear: string
+    startDate: string
+    endDate: string
+    ageCutoffDate: string | null
+    status: string
+    generalInterviewScheduledAt?: string | null
+    generalInterviewLocation?: string | null
+    generalInterviewNote?: string | null
+  } | null
   periods: Array<{
     id: string
     name: string
     registrationStart: string
     registrationEnd: string
+    ageCutoffDate?: string | null
     status: string
     academicYear: string
     generalInterviewScheduledAt?: string | null
     generalInterviewLocation?: string | null
     generalInterviewNote?: string | null
   }>
+  ageRules?: PpdbMetaAgeRule[]
+  waves?: PpdbMetaWave[]
+  fees?: PpdbMetaFee[]
   classes: Array<{
     id: string
     className: string
@@ -118,11 +198,14 @@ export type PpdbMeta = {
     enrolledCount: number
   }>
   documentTypes: Array<{
+    id?: string
     code: string
     name: string
     isRequired: boolean
     description: string | null
+    sortOrder?: number
   }>
+  formFields?: PpdbMetaFormField[]
 }
 
 type PpdbRegistrationResult = {
@@ -146,6 +229,36 @@ export async function fetchPpdbMeta(): Promise<PpdbMeta | null> {
   const response = await fetch(`${baseUrl}/ppdb/meta`, { cache: 'no-store' })
   if (!response.ok) return null
   return (await response.json()) as PpdbMeta
+}
+
+export async function fetchPpdbMetaResult(): Promise<
+  { ok: true; meta: PpdbMeta } | { ok: false; error: string }
+> {
+  const baseUrl = import.meta.env.VITE_PPDB_API_URL?.trim().replace(/\/$/, '')
+  if (!baseUrl) {
+    return {
+      ok: false,
+      error: 'Alamat layanan pendaftaran PPDB (VITE_PPDB_API_URL) belum dikonfigurasi.',
+    }
+  }
+  try {
+    const response = await fetch(`${baseUrl}/ppdb/meta`, { cache: 'no-store' })
+    const payload = (await response.json().catch(() => null)) as
+      | (PpdbMeta & { error?: string })
+      | null
+    if (!response.ok || !payload) {
+      return {
+        ok: false,
+        error: payload?.error || `Layanan informasi operasional PPDB belum merespons (${response.status}).`,
+      }
+    }
+    return { ok: true, meta: payload }
+  } catch (err) {
+    return {
+      ok: false,
+      error: err instanceof Error ? err.message : 'Koneksi ke server PPDB gagal.',
+    }
+  }
 }
 
 function detectClientBinaryMime(bytes: Uint8Array): string | null {

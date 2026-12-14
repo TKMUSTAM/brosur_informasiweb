@@ -81,7 +81,7 @@ export const navItems: NavItem[] = [
     ],
   },
   {
-    label: 'PPDB 2026/2027',
+    label: 'PPDB',
     href: '/ppdb',
     children: [
       { label: 'Info & Alur PPDB', href: '/ppdb' },

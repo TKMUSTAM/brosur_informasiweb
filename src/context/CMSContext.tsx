@@ -1,4 +1,6 @@
 import React, { useEffect, useState, useMemo, useCallback } from 'react'
+import { fetchPpdbMetaResult, type PpdbMeta } from '../lib/ppdbApi'
+import { derivePpdbOperationalView, type PpdbOperationalLoadStatus } from '../lib/ppdbOperational'
 import type {
   CMSData,
   SiteData,
@@ -95,31 +97,66 @@ type PublicCmsPayload = {
     status: 'OPEN' | 'CLOSED' | 'UPCOMING' | 'DRAFT'
     description?: string
   }>
-  documentTypes?: Array<{
-    id?: string
-    code: string
-    name: string
-    isRequired: boolean
-    description?: string | null
-    sortOrder?: number
-  }>
-  formFields?: Array<{
-    id?: string
-    code: string
-    label: string
-    fieldType: 'text' | 'textarea' | 'number' | 'date' | 'select' | 'checkbox'
-    placeholder?: string | null
-    options?: string[]
-    isRequired: boolean
-    section?: string
-    sortOrder?: number
-  }>
+  pillars?: PillarItem[]
+  faqs?: FAQItem[]
+}
+
+const EDITORIAL_PPDB_KEYS = new Set([
+  'headline',
+  'title',
+  'description',
+  'notice',
+  'closedMessage',
+  'timeline',
+  'feeIntro',
+  'feeNote',
+  'documentGuide',
+  'contactInfo',
+  'faqs',
+])
+
+function pickEditorialPpdbFields(raw: Record<string, unknown> | undefined) {
+  if (!raw) return {}
+  const picked: Record<string, unknown> = {}
+  for (const [key, value] of Object.entries(raw)) {
+    if (EDITORIAL_PPDB_KEYS.has(key)) {
+      picked[key] = value
+    }
+  }
+  return picked
 }
 
 export function CMSProvider({ children }: { children: React.ReactNode }) {
   const [data, setData] = useState<CMSData>(initialCMSData)
+  const [ppdbMeta, setPpdbMeta] = useState<PpdbMeta | null>(null)
+  const [ppdbLoadStatus, setPpdbLoadStatus] = useState<PpdbOperationalLoadStatus>('loading')
+  const [ppdbLoadError, setPpdbLoadError] = useState('')
   const [isLoggedIn, setIsLoggedIn] = useState<boolean>(false)
   const [toasts, setToasts] = useState<ToastNotification[]>([])
+
+  const refreshPpdbOperational = useCallback(async () => {
+    setPpdbLoadStatus((prev) => (prev === 'ready' ? prev : 'loading'))
+    const result = await fetchPpdbMetaResult()
+    if (result.ok) {
+      setPpdbMeta(result.meta)
+      setPpdbLoadStatus('ready')
+      setPpdbLoadError('')
+    } else {
+      setPpdbMeta(null)
+      setPpdbLoadStatus('error')
+      setPpdbLoadError(result.error)
+    }
+  }, [])
+
+  // Hydrate operational PPDB metadata strictly from /ppdb/meta (fail-closed)
+  useEffect(() => {
+    void refreshPpdbOperational()
+  }, [refreshPpdbOperational])
+
+  const ppdbOperational = useMemo(
+    () => derivePpdbOperationalView(ppdbMeta, ppdbLoadStatus, ppdbLoadError),
+    [ppdbMeta, ppdbLoadStatus, ppdbLoadError],
+  )
 
   // Hydrate live CMS content from Neon Function (/cms/public)
   useEffect(() => {
@@ -265,9 +302,7 @@ export function CMSProvider({ children }: { children: React.ReactNode }) {
           const pillarsContent = sections.pillars?.items
           const faqsContent = sections.faqs?.items
           const doasContent = sections.khazanah?.doas
-
-          const activePeriod =
-            result.periods?.find((p) => p.status === 'OPEN') ?? result.periods?.[0] ?? null
+          const editorialPpdb = pickEditorialPpdbFields(sections.ppdb)
 
           return {
             ...prev,
@@ -285,19 +320,7 @@ export function CMSProvider({ children }: { children: React.ReactNode }) {
               welcome: sections.welcome ? { ...prev.pageContent.welcome, ...sections.welcome } : prev.pageContent.welcome,
               ppdb: {
                 ...prev.pageContent.ppdb,
-                ...(sections.ppdb ?? {}),
-                ...(Array.isArray(result.waves) && result.waves.length > 0 ? { waves: result.waves } : {}),
-                ...(Array.isArray(result.documentTypes) && result.documentTypes.length > 0
-                  ? { documentTypes: result.documentTypes }
-                  : {}),
-                ...(Array.isArray(result.formFields) ? { formFields: result.formFields } : {}),
-                ...(activePeriod
-                  ? {
-                      generalInterviewScheduledAt: activePeriod.generalInterviewScheduledAt ?? null,
-                      generalInterviewLocation: activePeriod.generalInterviewLocation ?? null,
-                      generalInterviewNote: activePeriod.generalInterviewNote ?? null,
-                    }
-                  : {}),
+                ...editorialPpdb,
               },
               profile: sections.profile
                 ? { ...(prev.pageContent.profile ?? initialCMSData.pageContent.profile!), ...sections.profile }
@@ -643,6 +666,8 @@ export function CMSProvider({ children }: { children: React.ReactNode }) {
   const contextValue = useMemo(
     () => ({
       data,
+      ppdbOperational,
+      refreshPpdbOperational,
       isLoggedIn,
       login,
       logout,
@@ -685,6 +710,8 @@ export function CMSProvider({ children }: { children: React.ReactNode }) {
     }),
     [
       data,
+      ppdbOperational,
+      refreshPpdbOperational,
       isLoggedIn,
       login,
       logout,

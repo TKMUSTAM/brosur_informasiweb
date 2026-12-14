@@ -16,7 +16,7 @@ export type SearchResult = {
 }
 
 const staticPages: Omit<SearchResult, 'id'>[] = [
-  { title: 'PPDB: Pendaftaran Peserta Didik Baru', description: 'Alur, jadwal, syarat, dan formulir pendaftaran 2026/2027.', href: '/ppdb', group: 'Halaman' },
+  { title: 'PPDB: Pendaftaran Peserta Didik Baru', description: 'Alur, jadwal resmi, biaya, syarat, dan formulir pendaftaran.', href: '/ppdb', group: 'Halaman' },
   { title: 'Formulir Pendaftaran PPDB', description: 'Daftar online untuk TPA, KB, TK A, dan TK B.', href: '/ppdb/daftar', group: 'Halaman' },
   { title: 'Kurikulum', description: 'Kurikulum Merdeka & muatan diniyah.', href: '/kurikulum', group: 'Halaman' },
   { title: 'Foto Kegiatan Murid', description: 'Dokumentasi foto kegiatan belajar dan aktivitas murid di sekolah.', href: '/galeri', group: 'Halaman' },

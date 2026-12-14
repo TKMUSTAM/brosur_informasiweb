@@ -7,11 +7,8 @@ import { RiInformationLine, RiArrowRightLine } from 'react-icons/ri'
 /** Sticky Quick Action Bar untuk Mobile — mempermudah orang tua mendaftar & chat WA. */
 export default function MobileCTA() {
   const { pathname } = useLocation()
-  const { data } = useCMS()
-  const ppdbOpen = Boolean(
-    data.pageContent.ppdb.registrationOpen &&
-      (data.pageContent.ppdb.waves?.some((w) => w.status === 'OPEN') ?? true)
-  )
+  const { ppdbOperational } = useCMS()
+  const ppdbOpen = ppdbOperational.isOpen
 
   if (pathname.startsWith('/ppdb/daftar')) {
     return null

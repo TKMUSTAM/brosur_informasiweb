@@ -14,7 +14,7 @@ export default function Home() {
   useSEO({
     title: `${site.name} | Ramah Anak, Berakhlak Mulia & Berjiwa Pancasila`,
     description:
-      'KB & TK Internasional Al Mustam di bawah Yayasan Rumah Neduh Al Mustam, Kec. Setu, Kab. Bekasi. Kurikulum Merdeka PAUD, BTQ & Juz ’Amma, STEAM, Proyek P5, dan PPDB 2026/2027.',
+      'KB & TK Internasional Al Mustam di bawah Yayasan Rumah Neduh Al Mustam, Kec. Setu, Kab. Bekasi. Kurikulum Merdeka PAUD, BTQ & Juz ’Amma, STEAM, Proyek P5, dan layanan PPDB resmi.',
     path: '/',
   })
 

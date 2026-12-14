@@ -140,9 +140,20 @@ export type PPDBWave = {
 }
 
 export type PPDBTimelineStep = {
-  no: string
-  title: string
-  desc: string
+  no?: string
+  step?: string
+  title?: string
+  label?: string
+  date?: string
+  desc?: string
+  description?: string
+}
+
+export type PPDBFaqItem = {
+  question?: string
+  answer?: string
+  q?: string
+  a?: string
 }
 
 export type PPDBFeeItem = {
@@ -195,22 +206,17 @@ export type PageContent = {
     imageAlt: string
   }
   ppdb: {
-    academicYear: string
-    registrationOpen: boolean
-    title: string
+    headline?: string
+    title?: string
     description: string
     notice: string
     closedMessage?: string
-    ageCutoffDate?: string
-    waves?: PPDBWave[]
-    requirements: string[]
-    timeline?: PPDBTimelineStep[]
-    feeBreakdown?: PPDBFeeItem[]
-    documentTypes?: PPDBDocumentTypeItem[]
-    formFields?: PPDBFormFieldItem[]
-    generalInterviewScheduledAt?: string | null
-    generalInterviewLocation?: string | null
-    generalInterviewNote?: string | null
+    timeline?: PPDBTimelineStep[] | string[]
+    feeIntro?: string
+    feeNote?: string
+    documentGuide?: string
+    contactInfo?: string
+    faqs?: PPDBFaqItem[] | string[]
   }
   profile?: {
     title: string

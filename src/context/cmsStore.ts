@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { PpdbOperationalView } from '../lib/ppdbOperational'
 import type {
   CMSData,
   SiteData,
@@ -85,38 +86,20 @@ export const initialCMSData: CMSData = {
       imageAlt: 'Kepala TK Islam Al-Mustam',
     },
     ppdb: {
-      academicYear: '2026/2027',
-      registrationOpen: true,
-      closedMessage:
-        'Pendaftaran peserta didik baru saat ini sedang ditutup. Silakan hubungi sekretariat melalui WhatsApp untuk informasi daftar tunggu.',
-      waves: [
-        {
-          id: 'gelombang-1',
-          name: 'Gelombang 1 (Early Bird)',
-          period: '1 Januari – 30 April 2026',
-          quota: 'Sesuai kuota rombel',
-          status: 'OPEN',
-          description: 'Penerimaan peserta didik baru gelombang pertama dengan potongan early bird uang pangkal.',
-        },
-        {
-          id: 'gelombang-2',
-          name: 'Gelombang 2 (Reguler)',
-          period: '1 Mei – 10 Juli 2026',
-          quota: 'Sesuai ketersediaan rombel',
-          status: 'UPCOMING',
-          description: 'Penerimaan siswa reguler untuk tahun ajaran baru 2026/2027.',
-        },
-      ],
+      headline: 'Bergabung Bersama KB & TK Internasional Al Mustam',
       title: 'Bergabung Bersama KB & TK Internasional Al Mustam',
-      description: 'Penerimaan peserta didik baru Tahun Pelajaran 2026/2027 untuk Kelompok Bermain (KB), Kelompok A, dan Kelompok B.',
-      notice: 'Pendaftaran diproses sesuai ketersediaan kuota rombongan belajar pada gelombang aktif.',
-      requirements: [
-        'Salinan Kartu Keluarga (KK)',
-        'Salinan Akta Kelahiran Anak',
-        'Salinan KTP Orang Tua / Wali',
-        'Pas foto berwarna anak ukuran 3×4',
-        'Catatan riwayat kesehatan / imunisasi (opsional)',
-      ],
+      description:
+        'Penerimaan peserta didik baru untuk Kelompok Bermain (KB), Kelompok A, dan Kelompok B.',
+      notice:
+        'Pendaftaran diproses sesuai ketersediaan kuota rombongan belajar dan jadwal resmi periode aktif.',
+      closedMessage:
+        'Pendaftaran peserta didik baru saat ini sedang ditutup. Silakan hubungi sekretariat melalui WhatsApp untuk informasi jadwal pembukaan berikutnya.',
+      feeIntro:
+        'Informasi pengantar biaya pendidikan resmi ditetapkan per periode penerimaan.',
+      feeNote:
+        'Pembayaran resmi mengacu pada ketetapan panitia PPDB dan menyesuaikan kebutuhan masing-masing jenjang.',
+      documentGuide:
+        'Siapkan foto/scan dokumen persyaratan dalam format gambar atau PDF yang jelas terbaca.',
     },
     profile: {
       title: 'Sekolah Ramah Anak, Berakhlak Mulia & Berjiwa Pancasila',
@@ -217,6 +200,8 @@ export type ToastNotification = {
 
 export type CMSContextType = {
   data: CMSData
+  ppdbOperational: PpdbOperationalView
+  refreshPpdbOperational: () => Promise<void>
   isLoggedIn: boolean
   login: (usernameOrPin: string, password?: string) => boolean
   logout: () => void

@@ -4,58 +4,59 @@ import Reveal from '../components/ui/Reveal'
 import { ButtonLink } from '../components/ui/Buttons'
 import { useCMS } from '../hooks/useCMS'
 
-const timeline = [
+const defaultTimeline = [
   { no: '01', title: 'Isi Formulir Online', desc: 'Isi data orang tua dan calon murid melalui portal mandiri PPDB Al-Mustam.' },
-  { no: '02', title: 'Unggah Berkas', desc: 'Upload foto/scan Kartu Keluarga, Akta Kelahiran, dan pasfoto calon murid.' },
+  { no: '02', title: 'Unggah Berkas', desc: 'Upload foto/scan dokumen persyaratan pendaftaran sesuai daftar resmi.' },
   { no: '03', title: 'Konfirmasi WhatsApp', desc: 'Dapatkan nomor registrasi dan jadwal observasi ramah anak dari panitia.' },
   { no: '04', title: 'Observasi Ceria', desc: 'Sesi temu ramah anak bersama ustadzah untuk pemetaan gaya belajar anak.' },
   { no: '05', title: 'Daftar Ulang & Seragam', desc: 'Penerbitan Nomor Induk Siswa (NIS) resmi dan pengambilan perlengkapan seragam.' },
 ]
 
 export default function PPDBSection() {
-  const { data } = useCMS()
+  const { data, ppdbOperational } = useCMS()
   const { site } = data
   const ppdb = data.pageContent.ppdb
-  const waves = ppdb.waves || [
-    {
-      id: 'gelombang-1',
-      name: 'Gelombang 1 (Early Bird)',
-      period: '1 Jan – 30 April 2026',
-      quota: 'Sisa 8 Kuota',
-      status: 'OPEN',
-      description: 'Potongan biaya sarana pendidikan untuk pendaftar awal.',
-    },
-    {
-      id: 'gelombang-2',
-      name: 'Gelombang 2 (Reguler)',
-      period: '1 Mei – 10 Juli 2026',
-      quota: '30 Kuota Tersedia',
-      status: 'UPCOMING',
-      description: 'Penerimaan reguler tahun ajaran baru 2026/2027.',
-    },
-  ]
-  const hasOpenWave = waves.some((w) => w.status === 'OPEN')
-  const isOpen = Boolean(ppdb.registrationOpen && hasOpenWave)
+  const waves = ppdbOperational.waves
+  const isOpen = ppdbOperational.isOpen
+  const yearLabel = ppdbOperational.academicYear ? `Tahun Pelajaran ${ppdbOperational.academicYear}` : 'Informasi Penerimaan Murid Baru'
+
+  const timeline =
+    Array.isArray(ppdb.timeline) && ppdb.timeline.length > 0
+      ? ppdb.timeline.map((step, idx) =>
+          typeof step === 'string'
+            ? { no: String(idx + 1).padStart(2, '0'), title: step, desc: '' }
+            : {
+                no: step.no || step.step || String(idx + 1).padStart(2, '0'),
+                title: step.title || step.label || '',
+                desc: step.desc || step.description || '',
+              },
+        )
+      : defaultTimeline
 
   return (
     <section
       className="bg-cream px-4 py-12 sm:px-6 sm:py-16 lg:px-8 lg:py-24"
-      aria-label={`PPDB ${ppdb.academicYear}`}
+      aria-label={`PPDB ${ppdbOperational.academicYear || 'Al-Mustam'}`}
     >
       <div className="mx-auto max-w-7xl">
         <SectionHeading
-          eyebrow={`Tahun Pelajaran ${ppdb.academicYear}`}
-          title="Pendaftaran Peserta Didik Baru (PPDB)"
-          subtitle="Alur pendaftaran online yang ringkas, transparan, dan mudah diakses orang tua."
+          eyebrow={yearLabel}
+          title={ppdb.headline || 'Pendaftaran Peserta Didik Baru (PPDB)'}
+          subtitle={
+            ppdb.description ||
+            'Alur pendaftaran online yang ringkas, transparan, dan mudah diakses orang tua.'
+          }
         />
 
         {/* 5 Langkah PPDB bersih tanpa garis pembatas tipis */}
         <ol className="mt-10 grid grid-cols-1 gap-3.5 sm:grid-cols-2 lg:grid-cols-5">
           {timeline.map((step) => (
-            <li key={step.no} className="rounded-2xl bg-white p-5">
+            <li key={`${step.no}-${step.title}`} className="rounded-2xl bg-white p-5">
               <span className="font-heading text-xs font-extrabold tabular-nums text-gold-dark">{step.no}</span>
               <h3 className="mt-2 font-heading text-sm font-extrabold text-primary sm:text-[15px]">{step.title}</h3>
-              <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">{step.desc}</p>
+              {step.desc ? (
+                <p className="mt-1.5 text-xs leading-relaxed text-ink-soft">{step.desc}</p>
+              ) : null}
             </li>
           ))}
         </ol>
@@ -63,30 +64,49 @@ export default function PPDBSection() {
         {/* Asymmetric Split: Gelombang on Left + Action Panel on Right */}
         <div className="mt-6 grid gap-6 lg:grid-cols-[0.95fr_1.05fr]">
           <div className="flex flex-col gap-3.5">
-            {waves.map((wave, idx) => (
-              <div key={wave.id} className="flex flex-1 flex-col justify-center rounded-2xl bg-white p-5 sm:p-6">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="font-heading text-[11px] font-extrabold uppercase tracking-wider text-ink-mute">
-                    Gelombang {idx + 1}
-                  </span>
-                  <span
-                    className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
-                      wave.status === 'OPEN'
-                        ? 'bg-emerald-100 text-emerald-800'
-                        : wave.status === 'CLOSED'
-                        ? 'bg-rose-100 text-rose-800'
-                        : 'bg-amber-100 text-amber-800'
-                    }`}
-                  >
-                    {wave.status === 'OPEN' ? 'DIBUKA' : wave.status === 'CLOSED' ? 'DITUTUP' : 'SEGERA'}
-                  </span>
-                </div>
-                <h4 className="mt-1.5 font-heading text-base font-extrabold text-primary">{wave.name}</h4>
-                <p className="mt-1 text-xs text-ink-soft">
-                  {wave.period} {wave.quota ? `• ${wave.quota}` : ''}
-                </p>
+            {ppdbOperational.status === 'loading' ? (
+              <div className="rounded-2xl bg-white p-6 text-sm text-ink-soft">
+                Memuat status gelombang pendaftaran dari server PPDB...
               </div>
-            ))}
+            ) : ppdbOperational.status === 'error' ? (
+              <div className="rounded-2xl border border-amber-200 bg-white p-6 text-sm text-ink-soft">
+                Status gelombang PPDB belum dapat terhubung ke server operasional. Silakan hubungi panitia melalui WhatsApp untuk informasi terbaru.
+              </div>
+            ) : waves.length === 0 ? (
+              <div className="rounded-2xl bg-white p-6 text-sm text-ink-soft">
+                Belum ada gelombang pendaftaran aktif yang dibuka untuk periode ini.
+              </div>
+            ) : (
+              waves.map((wave, idx) => (
+                <div key={wave.id} className="flex flex-1 flex-col justify-center rounded-2xl bg-white p-5 sm:p-6">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-heading text-[11px] font-extrabold uppercase tracking-wider text-ink-mute">
+                      Gelombang {idx + 1}
+                    </span>
+                    <span
+                      className={`rounded-md px-2 py-0.5 text-[10px] font-bold ${
+                        wave.status === 'OPEN'
+                          ? 'bg-emerald-100 text-emerald-800'
+                          : wave.status === 'CLOSED'
+                          ? 'bg-rose-100 text-rose-800'
+                          : 'bg-amber-100 text-amber-800'
+                      }`}
+                    >
+                      {wave.status === 'OPEN' ? 'DIBUKA' : wave.status === 'CLOSED' ? 'DITUTUP' : 'SEGERA'}
+                    </span>
+                  </div>
+                  <h4 className="mt-1.5 font-heading text-base font-extrabold text-primary">{wave.name}</h4>
+                  <p className="mt-1 text-xs text-ink-soft">
+                    {wave.period || (wave.startDate && wave.endDate ? `${wave.startDate} – ${wave.endDate}` : 'Jadwal mengikuti periode aktif')}
+                    {typeof wave.remainingQuota === 'number'
+                      ? ` • Sisa kuota ${wave.remainingQuota} kursi`
+                      : wave.quota
+                        ? ` • ${wave.quota}`
+                        : ''}
+                  </p>
+                </div>
+              ))
+            )}
           </div>
 
           <Reveal className="flex flex-col justify-between rounded-2xl bg-primary p-6 text-white sm:p-8">
@@ -96,15 +116,21 @@ export default function PPDBSection() {
                   isOpen ? 'bg-gold/20 text-gold-light' : 'bg-white/15 text-white'
                 }`}
               >
-                {isOpen ? 'Pendaftaran Dibuka' : 'Pendaftaran Ditutup'} · KB, Kelompok A &amp; B
+                {ppdbOperational.status === 'loading'
+                  ? 'Memeriksa Status PPDB...'
+                  : isOpen
+                    ? 'Pendaftaran Dibuka'
+                    : 'Pendaftaran Ditutup'}{' '}
+                · KB, Kelompok A &amp; B
               </span>
               <h3 className="mt-4 font-heading text-xl font-extrabold leading-snug text-white sm:text-2xl">
-                {isOpen ? 'Siap Mendaftarkan Buah Hati Anda?' : 'Pendaftaran Saat Ini Sedang Ditutup'}
+                {isOpen ? 'Siap Mendaftarkan Buah Hati Anda?' : 'Pendaftaran Saat Ini Belum Dibuka'}
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-white/80">
                 {isOpen
                   ? 'Isi formulir pendaftaran online secara mandiri dan pantau status verifikasi berkas langsung dari website.'
-                  : 'Kuota gelombang aktif telah terpenuhi. Hubungi panitia untuk informasi jadwal gelombang berikutnya.'}
+                  : ppdb.closedMessage ||
+                    'Pendaftaran belum dibuka atau kuota gelombang aktif telah terpenuhi. Hubungi panitia untuk informasi jadwal gelombang berikutnya.'}
               </p>
             </div>
 
