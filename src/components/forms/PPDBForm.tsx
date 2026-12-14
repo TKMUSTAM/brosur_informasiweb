@@ -27,7 +27,6 @@ import {
   stagePpdbDocument,
   submitPpdbRegistration,
   validateDocumentFileBinary,
-  type PpdbDocumentType,
 } from '../../lib/ppdbApi'
 import {
   buildBirthPlaceSuggestions,
@@ -177,7 +176,22 @@ export default function PPDBForm() {
   const ppdb = data.pageContent.ppdb
   const activeDocumentFields = ppdbOperational.documentTypes
   const requiredDocumentFields = activeDocumentFields.filter((doc) => doc.isRequired !== false)
-  const customFormFields = ppdbOperational.formFields
+  const customFormFields = [...ppdbOperational.formFields].sort((a, b) => (a.sortOrder ?? 0) - (b.sortOrder ?? 0))
+  const programCustomFields = customFormFields.filter((f) => f.section === 'program')
+  const childCustomFields = customFormFields.filter((f) => f.section === 'calon_siswa')
+  const parentCustomFields = customFormFields.filter((f) => f.section === 'orang_tua')
+  const extraCustomFields = customFormFields.filter((f) => f.section !== 'program' && f.section !== 'calon_siswa' && f.section !== 'orang_tua')
+
+  const validateCustomSection = (fields: typeof customFormFields, errs: Record<string, string>) => {
+    for (const field of fields) {
+      if (field.isRequired) {
+        const val = customValues[field.code]
+        if (field.fieldType === 'checkbox' ? val !== true : !String(val ?? '').trim()) {
+          errs[`custom_${field.code}`] = `${field.label} wajib diisi`
+        }
+      }
+    }
+  }
 
   const formRef = useRef<HTMLFormElement>(null)
   const stepHeadingRef = useRef<HTMLHeadingElement>(null)
@@ -613,6 +627,8 @@ export default function PPDBForm() {
     if (form.kodePos.trim() && !/^\d{5}$/.test(form.kodePos.trim())) {
       errs.kodePos = 'Kode pos harus terdiri dari 5 digit angka'
     }
+    validateCustomSection(programCustomFields, errs)
+    validateCustomSection(childCustomFields, errs)
     return errs
   }
 
@@ -642,14 +658,8 @@ export default function PPDBForm() {
     if (form.nikIbu && !/^\d{16}$/.test(form.nikIbu)) errs.nikIbu = 'NIK ibu harus 16 digit angka'
     const resolvedOrtuAddr = sameAddressAsChild ? fullChildAddress : form.alamatOrtu.trim()
     if (!resolvedOrtuAddr) errs.alamatOrtu = 'Alamat domisili orang tua/wali wajib diisi'
-    for (const field of customFormFields) {
-      if (field.isRequired) {
-        const val = customValues[field.code]
-        if (field.fieldType === 'checkbox' ? val !== true : !String(val ?? '').trim()) {
-          errs[`custom_${field.code}`] = `${field.label} wajib diisi`
-        }
-      }
-    }
+    validateCustomSection(parentCustomFields, errs)
+    validateCustomSection(extraCustomFields, errs)
     for (const doc of activeDocumentFields) {
       const required = 'isRequired' in doc ? doc.isRequired !== false : true
       if (required && !documents[doc.code]) {
@@ -970,6 +980,108 @@ export default function PPDBForm() {
     }
   }
 
+  const renderCustomFieldsSection = (
+    title: string,
+    fields: typeof customFormFields,
+    extraClass = '',
+  ) => {
+    if (fields.length === 0) return null
+    return (
+      <fieldset className={`rounded-2xl border border-primary/20 bg-cream p-5 space-y-4 ${extraClass}`}>
+        <legend className="px-2 text-xs font-bold uppercase tracking-wider text-primary">
+          {title}
+        </legend>
+        <div className="grid gap-4 sm:grid-cols-2">
+          {fields.map((field) => {
+            const errKey = `custom_${field.code}`
+            const val = customValues[field.code]
+            return (
+              <div key={field.code} className={field.fieldType === 'textarea' ? 'sm:col-span-2' : ''}>
+                {field.fieldType === 'checkbox' ? (
+                  <label className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-primary/35 bg-white p-3.5 text-sm font-semibold text-ink">
+                    <input
+                      id={errKey}
+                      name={errKey}
+                      type="checkbox"
+                      checked={val === true}
+                      onChange={(e) => {
+                        setCustomValues((prev) => ({ ...prev, [field.code]: e.target.checked }))
+                        clearError(errKey)
+                      }}
+                      className="h-4 w-4 accent-primary"
+                      {...fieldAria(errKey, errKey)}
+                    />
+                    <span>
+                      {field.label}
+                      {field.isRequired ? ' *' : ''}
+                    </span>
+                  </label>
+                ) : (
+                  <>
+                    <label id={`label-${errKey}`} htmlFor={errKey} className={labelCls}>
+                      {field.label}
+                      {field.isRequired ? ' *' : ''}
+                    </label>
+                    {field.fieldType === 'select' ? (
+                      <SearchableSelect
+                        id={errKey}
+                        labelId={`label-${errKey}`}
+                        name={errKey}
+                        required={field.isRequired}
+                        searchable={(field.options ?? []).length >= 6}
+                        value={String(val ?? '')}
+                        options={(field.options ?? []).map((opt) => ({ value: opt, label: opt }))}
+                        placeholder="Pilih salah satu"
+                        searchPlaceholder={`Cari ${field.label.toLowerCase()}...`}
+                        hasError={Boolean(errors[errKey])}
+                        ariaDescribedBy={errors[errKey] ? `${errKey}-error` : undefined}
+                        onChange={(nextVal) => {
+                          setCustomValues((prev) => ({ ...prev, [field.code]: nextVal }))
+                          clearError(errKey)
+                        }}
+                      />
+                    ) : field.fieldType === 'textarea' ? (
+                      <textarea
+                        id={errKey}
+                        name={errKey}
+                        rows={3}
+                        required={field.isRequired}
+                        value={String(val ?? '')}
+                        onChange={(e) => {
+                          setCustomValues((prev) => ({ ...prev, [field.code]: e.target.value }))
+                          clearError(errKey)
+                        }}
+                        placeholder={field.placeholder || ''}
+                        className={inputCls(errKey)}
+                        {...fieldAria(errKey, errKey)}
+                      />
+                    ) : (
+                      <input
+                        id={errKey}
+                        name={errKey}
+                        required={field.isRequired}
+                        type={field.fieldType === 'number' ? 'number' : field.fieldType === 'date' ? 'date' : 'text'}
+                        value={String(val ?? '')}
+                        onChange={(e) => {
+                          setCustomValues((prev) => ({ ...prev, [field.code]: e.target.value }))
+                          clearError(errKey)
+                        }}
+                        placeholder={field.placeholder || ''}
+                        className={inputCls(errKey)}
+                        {...fieldAria(errKey, errKey)}
+                      />
+                    )}
+                  </>
+                )}
+                {renderFieldError(errKey, errKey)}
+              </div>
+            )
+          })}
+        </div>
+      </fieldset>
+    )
+  }
+
   return (
     <form
       ref={formRef}
@@ -1189,6 +1301,8 @@ export default function PPDBForm() {
                 })}
               </div>
             </fieldset>
+
+            {renderCustomFieldsSection('Pilihan Program & Layanan', programCustomFields, 'sm:col-span-2')}
 
             <div className="sm:col-span-2">
               <label htmlFor="asal-sekolah" className={labelCls}>Asal Daycare / PAUD Sebelumnya (Bila Ada)</label>
@@ -1552,6 +1666,8 @@ export default function PPDBForm() {
                 </div>
               ) : null}
             </fieldset>
+
+            {renderCustomFieldsSection('Informasi Tambahan Calon Siswa', childCustomFields, 'sm:col-span-2')}
           </div>
 
           <div className="flex justify-end pt-4">
@@ -1873,100 +1989,8 @@ export default function PPDBForm() {
             </fieldset>
           </div>
 
-          {customFormFields.length > 0 && (
-            <fieldset className="rounded-2xl border border-primary/20 bg-cream p-5 space-y-4">
-              <legend className="px-2 text-xs font-bold uppercase tracking-wider text-primary">
-                Informasi Tambahan PPDB {ppdbOperational.academicYear ?? ''}
-              </legend>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {customFormFields.map((field) => {
-                  const errKey = `custom_${field.code}`
-                  const val = customValues[field.code]
-                  return (
-                    <div key={field.code} className={field.fieldType === 'textarea' ? 'sm:col-span-2' : ''}>
-                      {field.fieldType === 'checkbox' ? (
-                        <label className="flex min-h-12 items-center gap-2.5 rounded-2xl border border-primary/35 bg-white p-3.5 text-sm font-semibold text-ink">
-                          <input
-                            id={errKey}
-                            name={errKey}
-                            type="checkbox"
-                            checked={val === true}
-                            onChange={(e) => {
-                              setCustomValues((prev) => ({ ...prev, [field.code]: e.target.checked }))
-                              clearError(errKey)
-                            }}
-                            className="h-4 w-4 accent-primary"
-                            {...fieldAria(errKey, errKey)}
-                          />
-                          <span>
-                            {field.label}
-                            {field.isRequired ? ' *' : ''}
-                          </span>
-                        </label>
-                      ) : (
-                        <>
-                          <label id={`label-${errKey}`} htmlFor={errKey} className={labelCls}>
-                            {field.label}
-                            {field.isRequired ? ' *' : ''}
-                          </label>
-                          {field.fieldType === 'select' ? (
-                            <SearchableSelect
-                              id={errKey}
-                              labelId={`label-${errKey}`}
-                              name={errKey}
-                              required={field.isRequired}
-                              searchable={(field.options ?? []).length >= 6}
-                              value={String(val ?? '')}
-                              options={(field.options ?? []).map((opt) => ({ value: opt, label: opt }))}
-                              placeholder="Pilih salah satu"
-                              searchPlaceholder={`Cari ${field.label.toLowerCase()}...`}
-                              hasError={Boolean(errors[errKey])}
-                              ariaDescribedBy={errors[errKey] ? `${errKey}-error` : undefined}
-                              onChange={(nextVal) => {
-                                setCustomValues((prev) => ({ ...prev, [field.code]: nextVal }))
-                                clearError(errKey)
-                              }}
-                            />
-                          ) : field.fieldType === 'textarea' ? (
-                            <textarea
-                              id={errKey}
-                              name={errKey}
-                              rows={3}
-                              required={field.isRequired}
-                              value={String(val ?? '')}
-                              onChange={(e) => {
-                                setCustomValues((prev) => ({ ...prev, [field.code]: e.target.value }))
-                                clearError(errKey)
-                              }}
-                              placeholder={field.placeholder || ''}
-                              className={inputCls(errKey)}
-                              {...fieldAria(errKey, errKey)}
-                            />
-                          ) : (
-                            <input
-                              id={errKey}
-                              name={errKey}
-                              required={field.isRequired}
-                              type={field.fieldType === 'number' ? 'number' : field.fieldType === 'date' ? 'date' : 'text'}
-                              value={String(val ?? '')}
-                              onChange={(e) => {
-                                setCustomValues((prev) => ({ ...prev, [field.code]: e.target.value }))
-                                clearError(errKey)
-                              }}
-                              placeholder={field.placeholder || ''}
-                              className={inputCls(errKey)}
-                              {...fieldAria(errKey, errKey)}
-                            />
-                          )}
-                        </>
-                      )}
-                      {renderFieldError(errKey, errKey)}
-                    </div>
-                  )
-                })}
-              </div>
-            </fieldset>
-          )}
+          {renderCustomFieldsSection('Informasi Tambahan Orang Tua / Wali', parentCustomFields)}
+          {renderCustomFieldsSection(`Informasi Tambahan PPDB ${ppdbOperational.academicYear ?? ''}`, extraCustomFields)}
 
           <fieldset className="rounded-2xl border border-primary/20 bg-cream p-5">
             <legend className="px-2 text-xs font-bold uppercase tracking-wider text-primary">

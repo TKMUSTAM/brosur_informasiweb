@@ -5,6 +5,7 @@ import {
   lookupPpdbStatus,
   reuploadPpdbDocument,
   validateDocumentFileBinary,
+  type PpdbDocumentType,
   type PpdbLookupResult,
 } from '../lib/ppdbApi'
 
