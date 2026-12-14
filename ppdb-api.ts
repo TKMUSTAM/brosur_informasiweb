@@ -26,6 +26,8 @@ const expectedAdminKey = Buffer.from(ADMIN_API_KEY);
 const allowedOrigins = new Set([
   "https://yayasanmustam.id",
   "https://www.yayasanmustam.id",
+  "https://brosur-informasiweb-ten.vercel.app",
+  "https://brosur-informasiweb-mustam.vercel.app",
   "https://brosur-informasiweb-green.vercel.app",
   "https://brosur-informasiweb-ikhwandas-projects.vercel.app",
   "http://localhost:5173",
@@ -35,7 +37,7 @@ const allowedOrigins = new Set([
 function isOriginPermitted(origin?: string): boolean {
   if (!origin) return false;
   if (allowedOrigins.has(origin)) return true;
-  return /^https:\/\/brosur-informasiweb-[a-z0-9-]+-ikhwandas-projects\.vercel\.app$/i.test(origin);
+  return /^https:\/\/brosur-informasiweb-[a-z0-9-]+-(mustam|ikhwandas-projects)\.vercel\.app$/i.test(origin);
 }
 
 type RegistrationInput = {

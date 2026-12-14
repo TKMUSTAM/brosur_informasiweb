@@ -90,6 +90,7 @@ type PublicCmsPayload = {
   }>
   waves?: Array<{
     id: string
+    periodId?: string
     code?: string
     name: string
     period: string
